@@ -44,6 +44,7 @@ body:has(.hhv-gallery__dialog[open]) { overflow: hidden; }
 .hhv-vabout__main { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .hhv-vabout__title { display: flex; align-items: center; gap: 14px; font-size: 34px; }
 .hhv-vabout__title::after { content: ""; flex: 1; min-width: 30px; height: 3px; background: var(--hhv-gold); }
+.hhv-vabout__video { margin-block: 4px 12px; } /* Listing video (inc/video.php); Shorts stay centered, max 400px wide. */
 .hhv-vabout__text { font-size: 15px; line-height: 1.55; color: rgba(239, 227, 196, .88); text-wrap: pretty; overflow-wrap: break-word; }
 .hhv-vabout__text > * { margin: 0 0 12px; }
 .hhv-vabout__text > :last-child { margin-bottom: 0; }
