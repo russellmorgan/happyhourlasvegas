@@ -62,7 +62,7 @@ function hhv_video( $post_id ) {
 	$plain = fn( $s ) => trim( preg_replace( '/\s+/', ' ', html_entity_decode( wp_strip_all_tags( (string) $s ), ENT_QUOTES, 'UTF-8' ) ) );
 	$check = get_post_meta( $post->ID, '_hhv_video_check', true );
 	$check = is_array( $check ) && ( $check['id'] ?? '' ) === hhv_youtube_id( $url ) ? $check : array();
-	$tagline = 'gd_place' === $post->post_type && function_exists( 'hhv_venue' ) ? $plain( hhv_venue( $post )['take'] ?? '' ) : ''; // Editor's take, else the GD slogan.
+	$tagline = 'gd_place' === $post->post_type && function_exists( 'hhv_venue' ) ? $plain( hhv_venue( $post )['slogan'] ?? '' ) : ''; // The GD tagline (slogan).
 	if ( 'post' !== $post->post_type ) {
 		// Listings: the video isn't about the listing's own dates or title, so YouTube's title and upload date come
 		// next (read once when the URL was saved), then the day the URL was saved.

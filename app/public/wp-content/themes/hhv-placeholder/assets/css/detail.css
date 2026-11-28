@@ -44,6 +44,8 @@ body:has(.hhv-gallery__dialog[open]) { overflow: hidden; }
 .hhv-vabout__main { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .hhv-vabout__title { display: flex; align-items: center; gap: 14px; font-size: 34px; }
 .hhv-vabout__title::after { content: ""; flex: 1; min-width: 30px; height: 3px; background: var(--hhv-gold); }
+.hhv-vabout__lead { margin: 0; font-size: 18px; line-height: 1.45; color: var(--hhv-cream); text-wrap: pretty; } /* First paragraph of a new format description. */
+.hhv-vabout__label { margin: 4px 0 0; font-size: 12px; font-style: italic; color: var(--text-on-dark-muted); }
 .hhv-vabout__text { font-size: 15px; line-height: 1.55; color: rgba(239, 227, 196, .88); text-wrap: pretty; overflow-wrap: break-word; }
 .hhv-vabout__text > * { margin: 0 0 12px; }
 .hhv-vabout__text > :last-child { margin-bottom: 0; }
@@ -149,6 +151,7 @@ body:has(.hhv-gallery__dialog[open]) { overflow: hidden; }
 	.hhv-vabout__title { font-size: 26px; gap: 10px; }
 	.hhv-vabout__title::after { min-width: 16px; }
 	.hhv-vabout__text { font-size: 14px; line-height: 1.5; }
+	.hhv-vabout__lead { font-size: 16px; }
 	.hhv-vabout__text.is-clamped { max-height: 6em; overflow: hidden; mask-image: linear-gradient(#000 55%, transparent); }
 	.hhv-vabout__more:not([hidden]) { display: flex; align-items: center; }
 	.hhv-menu { padding: 12px 14px; }

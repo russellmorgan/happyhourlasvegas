@@ -130,6 +130,20 @@ function hhv_menu_groups( $v ) {
 }
 
 /** Post content through the_content, without GeoDirectory swapping in its "GD Details" page layout. */
+/** Label under a new format description, or '' (field hhv_desc_label in inc/fields.php). Never part of the schema. */
+function hhv_desc_label( $id ) {
+	$labels = array(
+		'research' => "From our research. We haven't sipped here yet.",
+		'guest'    => "From our research and guest reviews. We haven't sipped here yet.",
+	);
+	return $labels[ (string) get_post_meta( $id, 'hhv_desc_label', true ) ] ?? '';
+}
+
+/** Description HTML split into the lead (first paragraph) and the rest. Lead is '' when it doesn't start with a paragraph. */
+function hhv_split_lead( $html ) {
+	return preg_match( '#^\s*(<p[^>]*>.*?</p>)(.*)$#s', $html, $m ) ? array( $m[1], trim( $m[2] ) ) : array( '', $html );
+}
+
 function hhv_venue_content( $id ) {
 	add_filter( 'geodir_bypass_setup_singular_page', '__return_true' );
 	$html = apply_filters( 'the_content', get_post_field( 'post_content', $id ) );

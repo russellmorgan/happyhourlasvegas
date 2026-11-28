@@ -92,10 +92,25 @@ add_action( 'acf/include_fields', function () {
 			array(
 				'key'          => 'field_hhv_editor_take',
 				'name'         => 'editor_take',
-				'label'        => 'Editor take',
+				'label'        => 'Card line',
 				'type'         => 'textarea',
-				'rows'         => 3,
-				'instructions' => 'One line on why it\'s worth the trip (used on homepage picks). Falls back to the slogan.',
+				'rows'         => 2,
+				'maxlength'    => 170,
+				'instructions' => 'The first sentence of the description, 22 words or fewer. Shown on cards (homepage picks, landing picks, Next round). Empty = the tagline.',
+			),
+			array(
+				'key'           => 'field_hhv_desc_label',
+				'name'          => 'hhv_desc_label',
+				'label'         => 'Description label',
+				'type'          => 'select',
+				'choices'       => array(
+					''         => 'None (older description)',
+					'research' => 'From our research. We haven\'t sipped here yet.',
+					'guest'    => 'From our research and guest reviews. We haven\'t sipped here yet.',
+				),
+				'default_value' => '',
+				'allow_null'    => 0,
+				'instructions'  => 'Pick a label for descriptions in the new format: the first paragraph shows as the lead and the label shows underneath. "Guest reviews" only when 3 or more sources mention the guest theme.',
 			),
 		),
 	) );
