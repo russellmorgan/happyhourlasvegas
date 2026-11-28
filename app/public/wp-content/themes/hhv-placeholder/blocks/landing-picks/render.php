@@ -12,7 +12,7 @@ if ( ! $ids ) {
 		<div class="hhv-cards hhv-home-picks__cards">
 			<?php
 			foreach ( $ids as $id ) {
-				echo hhv_venue_card( $id, array( 'size' => 'lg', 'take' => true, 'deal' => true ) ); // phpcs:ignore WordPress.Security.EscapeOutput
+				echo hhv_venue_card( $id, array( 'size' => 'lg', 'take' => true, 'deal' => true, 'label' => hhv_paid_label( $id ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput
 			}
 			?>
 		</div>

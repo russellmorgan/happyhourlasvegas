@@ -240,6 +240,7 @@ function hhv_place_phrase( $term ) {
 		'Chinatown'             => array( 'in', 'Chinatown' ),
 		'Water Street District' => array( 'in', 'the Water Street District' ),
 		'Downtown Summerlin'    => array( 'in', 'Downtown Summerlin' ),
+		'Southwest'             => array( 'in', 'Southwest Vegas' ),
 	);
 	return $fixed[ $term->name ] ?? array( $term->parent ? 'at' : 'in', $name );
 }
@@ -290,27 +291,21 @@ function hhv_place_ids( $term ) {
 	) );
 }
 
-/** True while a listing is a sponsor: "Sponsor: show in Featured slot" ticked and "Sponsor until" empty or not past. */
+/** True for a running paid "Listing pages: Featured card" listing (Paid placement ticked, Sponsor until not past). */
 function hhv_sponsor_active( $id ) {
-	if ( ! get_post_meta( $id, 'hhv_sponsor', true ) ) {
-		return false;
-	}
-	$until = (string) get_post_meta( $id, 'hhv_sponsor_until', true ); // ACF date picker saves Ymd.
-	return '' === $until || $until >= wp_date( 'Ymd' );
+	return get_post_meta( $id, 'hhv_sponsor', true ) && hhv_is_paid( $id );
 }
 
 /**
  * The "Next round" picks for a venue: place (term the heading names), cards (2 nearest in the same casino or
- * neighbourhood, else the same area, topped up with the nearest anywhere), featured (nearest active sponsor, else
- * an "Our recommendations" pick) and count (happy hours in that place). Picked when the page is built.
+ * neighbourhood, else the same area, topped up with the nearest anywhere), featured + sponsor (the nearest running paid
+ * "Featured card" listing; else "Our pick": unpaid "Featured card" ticks plus the homepage picks, rotating from one
+ * listing page to the next but fixed for a given page) and count (happy hours in that place). Picked when the page
+ * is built, so it works on cached pages.
  */
 function hhv_venue_more( $v ) {
-	// The sponsor comes first, so a paying listing always gets the Featured card even when it's also close by.
-	$sponsors = array_filter(
-		get_posts( array( 'post_type' => 'gd_place', 'post_status' => 'publish', 'posts_per_page' => -1, 'fields' => 'ids', 'meta_key' => 'hhv_sponsor', 'meta_value' => '1' ) ),
-		'hhv_sponsor_active'
-	);
-	$featured = hhv_nearest( $v, $sponsors )[0] ?? null;
+	$ticked   = get_posts( array( 'post_type' => 'gd_place', 'post_status' => 'publish', 'posts_per_page' => -1, 'fields' => 'ids', 'meta_key' => 'hhv_sponsor', 'meta_value' => '1' ) );
+	$featured = hhv_nearest( $v, array_filter( $ticked, 'hhv_sponsor_active' ) )[0] ?? null; // A paid card comes first.
 	$sponsor  = (bool) $featured;
 	$skip     = $featured ? array( $featured ) : array();
 	$place    = null;
@@ -326,7 +321,10 @@ function hhv_venue_more( $v ) {
 		$cards = array_merge( $cards, array_slice( hhv_nearest( $v, null, array_merge( $skip, $cards ) ), 0, 2 - count( $cards ) ) );
 	}
 	if ( ! $featured ) {
-		$featured = array_values( array_diff( hhv_home_picks(), array_merge( array( $v['id'] ), $cards ) ) )[0] ?? null;
+		$editorial = array_filter( $ticked, fn( $id ) => ! get_post_meta( $id, 'hhv_paid', true ) );
+		$pool      = array_values( array_diff( array_unique( array_merge( $editorial, hhv_home_picks( -1 ) ) ), array( $v['id'] ), $cards ) );
+		sort( $pool );
+		$featured  = $pool ? $pool[ $v['id'] % count( $pool ) ] : null;
 	}
 	$count = $place ? count( array_intersect( hhv_place_ids( $place ), array_keys( hhv_venue_points() ) ) ) : 0;
 	return array( 'place' => $place, 'cards' => $cards, 'featured' => $featured, 'sponsor' => $sponsor, 'count' => $count );

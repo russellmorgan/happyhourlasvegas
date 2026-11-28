@@ -1,7 +1,6 @@
 <?php
 /**
- * "Next round in Summerlin": two nearby happy hours + one "Featured" card (nearest active sponsor, else an
- * "Our recommendations" pick), same large cards as the homepage, then a link to all happy hours in that place.
+ * "Next round in Summerlin": two nearby happy hours + one tagged card ("Featured" = paid, else "Our pick"), same large cards as the homepage, then a link to all happy hours in that place.
  * Picked when the page is built (hhv_venue_more() in inc/detail.php), so it works on cached pages. No schema.
  */
 $v = hhv_block_venue( $block );
@@ -27,7 +26,7 @@ $card   = fn( $id, $label = '' ) => hhv_venue_card( $id, array( 'size' => 'lg', 
 				echo $card( $id ); // phpcs:ignore WordPress.Security.EscapeOutput
 			}
 			if ( $more['featured'] ) {
-				echo $card( $more['featured'], 'Featured' ); // phpcs:ignore WordPress.Security.EscapeOutput
+				echo $card( $more['featured'], $more['sponsor'] ? 'Featured' : 'Our pick' ); // phpcs:ignore WordPress.Security.EscapeOutput
 			}
 			?>
 		</div>

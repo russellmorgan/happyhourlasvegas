@@ -9,17 +9,46 @@ function hhv_home_id( $block = null ) {
 	return (int) ( $block->context['postId'] ?? 0 ) ?: (int) get_option( 'page_on_front' );
 }
 
-/** "Our recommendations": the three most recently updated venues flagged "Featured on homepage". */
-function hhv_home_picks() {
-	return get_posts( array(
+/** True when a listing is a paid placement that is still running ("Paid placement" ticked, "Sponsor until" not past). */
+function hhv_is_paid( $id ) {
+	return get_post_meta( $id, 'hhv_paid', true ) && hhv_placement_active( $id );
+}
+
+/** False once a paid listing's "Sponsor until" day has passed: then all its placements switch off. Editorial picks never expire. */
+function hhv_placement_active( $id ) {
+	if ( ! get_post_meta( $id, 'hhv_paid', true ) ) {
+		return true;
+	}
+	$until = (string) get_post_meta( $id, 'hhv_sponsor_until', true ); // ACF date picker saves Ymd.
+	return '' === $until || $until >= wp_date( 'Ymd' );
+}
+
+/** Gold "Featured" tag text for a card in a placement spot: only for running paid placements. */
+function hhv_paid_label( $id ) {
+	return hhv_is_paid( $id ) ? 'Featured' : '';
+}
+
+/**
+ * "Our recommendations": ticked "Homepage: Our Recommendations" listings (still running), by order number (1 first),
+ * then the ones without a number, most recently edited first. $limit -1 = all of them.
+ */
+function hhv_home_picks( $limit = 3 ) {
+	$ids = array_values( array_filter( get_posts( array(
 		'post_type'      => 'gd_place',
 		'post_status'    => 'publish',
-		'posts_per_page' => 3,
+		'posts_per_page' => -1,
 		'meta_key'       => 'hhv_featured',
 		'meta_value'     => '1',
 		'orderby'        => 'modified',
 		'fields'         => 'ids',
-	) );
+	) ), 'hhv_placement_active' ) );
+	$rank = array();
+	foreach ( $ids as $i => $id ) {
+		$n          = (int) get_post_meta( $id, 'hhv_home_order', true );
+		$rank[ $id ] = array( $n > 0 ? 0 : 1, $n > 0 ? $n : 0, $i ); // numbered first, by number; then edit order.
+	}
+	usort( $ids, fn( $a, $b ) => $rank[ $a ] <=> $rank[ $b ] );
+	return $limit < 0 ? $ids : array_slice( $ids, 0, $limit );
 }
 
 /** Image URL for a landing's big tile: its tile/featured image, else the photo of its featured or first venue. */
