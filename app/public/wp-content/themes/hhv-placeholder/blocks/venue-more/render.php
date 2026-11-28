@@ -1,6 +1,6 @@
 <?php
 /**
- * "Next round in Summerlin": two nearby happy hours + one tagged card ("Featured" = paid, else "Our pick"), same large cards as the homepage, then a link to all happy hours in that place.
+ * "Next round": two nearby happy hours + one tagged card ("Featured" = paid, else "Our pick"), same large cards as the homepage, then a link to all happy hours in that place.
  * Picked when the page is built (hhv_venue_more() in inc/detail.php), so it works on cached pages. No schema.
  */
 $v = hhv_block_venue( $block );
@@ -19,7 +19,7 @@ $card   = fn( $id, $label = '' ) => hhv_venue_card( $id, array( 'size' => 'lg', 
 ?>
 <section <?php echo get_block_wrapper_attributes( array( 'class' => 'hhv-band hhv-home-picks hhv-vmore' ) ); ?>>
 	<div class="hhv-wrap">
-		<h2 class="hhv-display hhv-h2 hhv-vmore__title"><?php echo esc_html( 'Next round' . ( $phrase ? ' ' . $phrase[0] . ' ' . $phrase[1] : '' ) ); ?></h2>
+		<h2 class="hhv-display hhv-h2 hhv-vmore__title">Next round</h2>
 		<div class="hhv-cards hhv-home-picks__cards">
 			<?php
 			foreach ( $more['cards'] as $id ) {
