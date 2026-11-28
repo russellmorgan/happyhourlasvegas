@@ -1,6 +1,7 @@
 <?php
 /**
- * Venue hours: one timeline bar per weekday from noon to 2am (solid = happy hour, dashed = reverse), today highlighted, "now" marker.
+ * Venue hours: one timeline bar per weekday from noon to 2am (solid = happy hour, dashed = reverse), today highlighted,
+ * "now" marker. The venue's map card sits under it at the same width (hhv_venue_map_html() in inc/detail.php).
  */
 $v = hhv_block_venue( $block );
 if ( ! $v ) {
@@ -13,6 +14,7 @@ $kinds   = array_column( array_merge( ...array_column( $rows, 'bars' ) ), 'rever
 $regular = in_array( false, $kinds, true );
 $reverse = in_array( true, $kinds, true );
 $now     = in_array( true, array_map( fn( $r ) => null !== $r['now'], $rows ), true );
+$map     = hhv_venue_map_html( $v );
 ?>
 <section <?php echo get_block_wrapper_attributes( array( 'class' => 'hhv-band hhv-band--deep hhv-vwhen' ) ); ?>>
 	<div class="hhv-wrap">
@@ -44,5 +46,6 @@ $now     = in_array( true, array_map( fn( $r ) => null !== $r['now'], $rows ), t
 				<?php if ( $now ) : ?><li><span class="hhv-week__key is-now"></span>Now</li><?php endif; ?>
 			</ul>
 		<?php endif; ?>
+		<?php echo $map; // Escaped in hhv_venue_map_html(). ?>
 	</div>
 </section>

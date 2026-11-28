@@ -243,20 +243,21 @@ function hhv_img( $src, $alt = '', $label = '', $attrs = '' ) {
 
 /**
  * Venue card used by grids and pickers.
- * $args: size ('' | 'lg'), take (bool), deal (bool), place (eyebrow override).
+ * $args: size ('' | 'lg'), take (bool), deal (bool), place (eyebrow override), label (small tag on the photo, e.g. "Featured").
  */
 function hhv_venue_card( $post, $args = array() ) {
 	$v = hhv_venue( $post );
 	if ( ! $v ) {
 		return '';
 	}
-	$args = wp_parse_args( $args, array( 'size' => '', 'take' => false, 'deal' => false, 'place' => null ) );
+	$args = wp_parse_args( $args, array( 'size' => '', 'take' => false, 'deal' => false, 'place' => null, 'label' => '' ) );
 	$place = $args['place'] ?? hhv_venue_place( $v );
 	return sprintf(
-		'<a class="hhv-card%s" href="%s">%s%s<span class="hhv-card__title">%s</span>%s%s</a>',
+		'<a class="hhv-card%s%s" href="%s">%s%s<span class="hhv-card__title">%s</span>%s%s</a>',
 		$args['size'] ? ' hhv-card--' . esc_attr( $args['size'] ) : '',
+		$args['label'] ? ' hhv-card--tagged' : '',
 		esc_url( $v['url'] ),
-		hhv_img( $v['image'], '' ),
+		hhv_img( $v['image'], '', $args['label'] ),
 		$place ? '<span class="hhv-eyebrow">' . esc_html( $place ) . '</span>' : '',
 		esc_html( $v['name'] ),
 		$args['take'] && $v['take'] ? '<p class="hhv-card__take">' . esc_html( wp_trim_words( $v['take'], 22 ) ) . '</p>' : '',

@@ -1,17 +1,18 @@
 <?php
 /**
- * Venue about: post content (collapses behind "Read more" on mobile), menu card (structured items or free text) and map.
+ * Venue about: post content (collapses behind "Read more" on mobile) and, beside it, the menu card (structured items,
+ * free text, or a "Menu coming soon" card when the listing has no menu yet) with the video under it (inc/video.php,
+ * only when the listing's Video box has a URL). The map sits under the hours (blocks/venue-when).
  */
 $v = hhv_block_venue( $block );
 if ( ! $v ) {
-	echo hhv_block_placeholder( 'Venue about, menu and map' );
+	echo hhv_block_placeholder( 'Venue about, menu and video' );
 	return;
 }
 $content = hhv_venue_content( $v['id'] );
 $groups  = hhv_menu_groups( $v );
 $menu    = $groups ? '' : ( $v['menu_text'] ? hhv_menu_text_html( $v['menu_text'] ) : '' );
-$static  = hhv_static_map_url( $v );
-$map     = $static ? '' : hhv_osm_embed_url( $v );
+$video   = hhv_video( $v['id'] );
 $text_id = wp_unique_id( 'hhv-about-' );
 ?>
 <section <?php echo get_block_wrapper_attributes( array( 'class' => 'hhv-vabout' ) ); ?>>
@@ -37,21 +38,13 @@ $text_id = wp_unique_id( 'hhv-about-' );
 						<?php echo $menu; // Escaped in hhv_menu_text_html(). ?>
 					<?php endif; ?>
 				</div>
-			<?php endif; ?>
-			<?php if ( $map || $v['street'] ) : ?>
-				<div class="hhv-vmap">
-					<?php if ( $static ) : ?>
-						<a class="hhv-vmap__img" href="<?php echo esc_url( hhv_maps_url( $v ) ); ?>" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
-							<img src="<?php echo esc_url( $static ); ?>" alt="" width="640" height="260" loading="lazy" decoding="async">
-						</a>
-					<?php elseif ( $map ) : ?>
-						<iframe src="<?php echo esc_url( $map ); ?>" title="<?php echo esc_attr( 'Map: ' . $v['name'] ); ?>" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
-					<?php endif; ?>
-					<a class="hhv-vmap__link" href="<?php echo esc_url( hhv_maps_url( $v ) ); ?>" target="_blank" rel="noopener">
-						<?php echo esc_html( $v['street'] ); ?> <span class="hhv-label">Directions</span>
-					</a>
+			<?php else : // No menu yet: a placeholder for people only (no schema); it goes away once a menu is added. ?>
+				<div class="hhv-menu hhv-menu--soon">
+					<p class="hhv-menu__soon">Menu coming soon. We only post prices we've checked.</p>
+					<p class="hhv-menu__note"><a href="<?php echo esc_url( home_url( '/contact-happy-hour-vegas/' ) ); ?>">Own this spot? Send us your menu.</a></p>
 				</div>
 			<?php endif; ?>
+			<?php echo $video ? hhv_video_figure( $video, true, 'hhv-vabout__video' ) : ''; // Escaped in hhv_video_figure(). ?>
 		</div>
 	</div>
 </section>

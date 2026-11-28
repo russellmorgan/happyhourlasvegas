@@ -1,0 +1,12 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "hhv/venue-more",
+	"title": "Venue: Next round",
+	"description": "Two nearby happy hours, a Featured card (sponsor, else an Our recommendations pick) and a link to the venue's place.",
+	"category": "hhv",
+	"icon": "star-filled",
+	"usesContext": [ "postId" ],
+	"supports": { "html": false, "multiple": false },
+	"render": "file:./render.php"
+}

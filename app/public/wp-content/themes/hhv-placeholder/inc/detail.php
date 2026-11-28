@@ -205,3 +205,128 @@ function hhv_menu_text_html( $text ) {
 	}
 	return $html . ( $open ? '</ul>' : '' );
 }
+
+/* ---------- Map (shown under the hours in blocks/venue-when) ---------- */
+
+/** The venue's map card: Google static image (else OSM embed) + address/Directions link. '' without either. */
+function hhv_venue_map_html( $v ) {
+	$static = hhv_static_map_url( $v );
+	$map    = $static ? '' : hhv_osm_embed_url( $v );
+	if ( ! $map && ! $static && ! $v['street'] ) {
+		return '';
+	}
+	$out = '<div class="hhv-vmap">';
+	if ( $static ) {
+		$out .= sprintf( '<a class="hhv-vmap__img" href="%s" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="%s" alt="" width="640" height="260" loading="lazy" decoding="async"></a>', esc_url( hhv_maps_url( $v ) ), esc_url( $static ) );
+	} elseif ( $map ) {
+		$out .= sprintf( '<iframe src="%s" title="%s" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>', esc_url( $map ), esc_attr( 'Map: ' . $v['name'] ) );
+	}
+	$out .= sprintf( '<a class="hhv-vmap__link" href="%s" target="_blank" rel="noopener">%s <span class="hhv-label">Directions</span></a>', esc_url( hhv_maps_url( $v ) ), esc_html( $v['street'] ) );
+	return $out . '</div>';
+}
+
+/* ---------- "Next round" (blocks/venue-more): 2 nearby happy hours + 1 Featured card ---------- */
+
+/**
+ * How a place reads in a sentence: array( word, name ). Areas: "in Summerlin", "on the Strip", "off the Strip".
+ * Casinos and shopping properties (child terms): "at Caesars Palace", except the streets and districts listed here.
+ */
+function hhv_place_phrase( $term ) {
+	$name  = trim( preg_replace( '/\s+happy\s+hours?$/i', '', $term->name ) ); // "Evora Happy Hours" -> "Evora".
+	$fixed = array(
+		'The Strip'             => array( 'on', 'the Strip' ),
+		'Off The Strip'         => array( 'off', 'the Strip' ),
+		'Fremont Street'        => array( 'on', 'Fremont Street' ),
+		'Chinatown'             => array( 'in', 'Chinatown' ),
+		'Water Street District' => array( 'in', 'the Water Street District' ),
+		'Downtown Summerlin'    => array( 'in', 'Downtown Summerlin' ),
+		'Southwest'             => array( 'in', 'Southwest Vegas' ),
+	);
+	return $fixed[ $term->name ] ?? array( $term->parent ? 'at' : 'in', $name );
+}
+
+/** Published happy hours (not in "No Happy Hour") as id => [ lat, lng ]. */
+function hhv_venue_points() {
+	static $points = null;
+	if ( null !== $points ) {
+		return $points;
+	}
+	global $wpdb;
+	$rows   = $wpdb->get_results( "SELECT d.post_id, d.latitude, d.longitude FROM {$wpdb->prefix}geodir_gd_place_detail d JOIN {$wpdb->posts} p ON p.ID = d.post_id WHERE p.post_type = 'gd_place' AND p.post_status = 'publish'" );
+	$none   = get_term_by( 'name', 'No Happy Hour', 'gd_placecategory' );
+	$skip   = $none ? array_flip( get_objects_in_term( $none->term_id, 'gd_placecategory' ) ) : array();
+	$points = array();
+	foreach ( $rows as $r ) {
+		if ( ! isset( $skip[ $r->post_id ] ) && is_numeric( $r->latitude ) && is_numeric( $r->longitude ) ) {
+			$points[ (int) $r->post_id ] = array( (float) $r->latitude, (float) $r->longitude );
+		}
+	}
+	return $points;
+}
+
+/** Venue IDs sorted nearest first from $v (excluding $v and $exclude); $pool limits the candidates. */
+function hhv_nearest( $v, $pool = null, $exclude = array() ) {
+	$points = hhv_venue_points();
+	$here   = $points[ $v['id'] ] ?? ( is_numeric( $v['lat'] ) ? array( (float) $v['lat'], (float) $v['lng'] ) : null );
+	$ids    = array_diff( null === $pool ? array_keys( $points ) : array_intersect( array_map( 'intval', $pool ), array_keys( $points ) ), array( $v['id'] ), $exclude );
+	if ( ! $here ) {
+		return array_values( $ids );
+	}
+	$dist = array();
+	foreach ( $ids as $id ) {
+		$dist[ $id ] = ( $points[ $id ][0] - $here[0] ) ** 2 + ( ( $points[ $id ][1] - $here[1] ) * cos( deg2rad( $here[0] ) ) ) ** 2;
+	}
+	asort( $dist );
+	return array_keys( $dist );
+}
+
+/** Published venue IDs in a place term (with its children). */
+function hhv_place_ids( $term ) {
+	return get_posts( array(
+		'post_type'      => 'gd_place',
+		'post_status'    => 'publish',
+		'posts_per_page' => -1,
+		'fields'         => 'ids',
+		'tax_query'      => array( array( 'taxonomy' => 'gd_placecategory', 'terms' => $term->term_id, 'include_children' => true ) ),
+	) );
+}
+
+/** True for a running paid "Listing pages: Featured card" listing (Paid placement ticked, Sponsor until not past). */
+function hhv_sponsor_active( $id ) {
+	return get_post_meta( $id, 'hhv_sponsor', true ) && hhv_is_paid( $id );
+}
+
+/**
+ * The "Next round" picks for a venue: place (term the heading names), cards (2 nearest in the same casino or
+ * neighbourhood, else the same area, topped up with the nearest anywhere), featured + sponsor (the nearest running paid
+ * "Featured card" listing; else "Our pick": unpaid "Featured card" ticks plus the homepage picks, rotating from one
+ * listing page to the next but fixed for a given page) and count (happy hours in that place). Picked when the page
+ * is built, so it works on cached pages.
+ */
+function hhv_venue_more( $v ) {
+	$ticked   = get_posts( array( 'post_type' => 'gd_place', 'post_status' => 'publish', 'posts_per_page' => -1, 'fields' => 'ids', 'meta_key' => 'hhv_sponsor', 'meta_value' => '1' ) );
+	$featured = hhv_nearest( $v, array_filter( $ticked, 'hhv_sponsor_active' ) )[0] ?? null; // A paid card comes first.
+	$sponsor  = (bool) $featured;
+	$skip     = $featured ? array( $featured ) : array();
+	$place    = null;
+	$cards    = array();
+	foreach ( array_filter( array( $v['hood'], $v['area'] ) ) as $term ) {
+		$cards = array_slice( hhv_nearest( $v, hhv_place_ids( $term ), $skip ), 0, 2 );
+		$place = $term;
+		if ( count( $cards ) >= 2 ) {
+			break;
+		}
+	}
+	if ( count( $cards ) < 2 ) {
+		$cards = array_merge( $cards, array_slice( hhv_nearest( $v, null, array_merge( $skip, $cards ) ), 0, 2 - count( $cards ) ) );
+	}
+	if ( ! $featured ) {
+		$editorial = array_filter( $ticked, fn( $id ) => ! get_post_meta( $id, 'hhv_paid', true ) );
+		$pool      = array_values( array_diff( array_unique( array_merge( $editorial, hhv_home_picks( -1 ) ) ), array( $v['id'] ), $cards ) );
+		sort( $pool );
+		$featured  = $pool ? $pool[ $v['id'] % count( $pool ) ] : null;
+	}
+	$sponsor = $featured && hhv_is_paid( $featured ); // True for any running paid listing, also when it came from the fallback pool.
+	$count   = $place ? count( array_intersect( hhv_place_ids( $place ), array_keys( hhv_venue_points() ) ) ) : 0;
+	return array( 'place' => $place, 'cards' => $cards, 'featured' => $featured, 'sponsor' => $sponsor, 'count' => $count );
+}

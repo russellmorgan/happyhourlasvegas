@@ -9,31 +9,79 @@ add_action( 'acf/include_fields', function () {
 	}
 
 	acf_add_local_field_group( array(
-		'key'      => 'group_hhv_venue',
-		'title'    => 'Happy Hour Vegas: card + homepage copy',
-		'position' => 'side',
-		'location' => array( array( array( 'param' => 'post_type', 'operator' => '==', 'value' => 'gd_place' ) ) ),
-		'fields'   => array(
+		'key'        => 'group_hhv_placements',
+		'title'      => 'Placements',
+		'position'   => 'side',
+		'menu_order' => 0,
+		'location'   => array( array( array( 'param' => 'post_type', 'operator' => '==', 'value' => 'gd_place' ) ) ),
+		'fields'     => array(
 			array(
 				'key'          => 'field_hhv_featured',
 				'name'         => 'hhv_featured',
-				'label'        => 'Featured on homepage',
+				'label'        => 'Homepage: Our Recommendations',
 				'type'         => 'true_false',
 				'ui'           => 1,
-				'instructions' => 'Shows in "Our recommendations" on the homepage (the three most recently updated featured venues).',
+				'instructions' => 'Shows in the three "Our recommendations" cards on the homepage, by order number.',
+			),
+			array(
+				'key'               => 'field_hhv_home_order',
+				'name'              => 'hhv_home_order',
+				'label'             => 'Order number',
+				'type'              => 'number',
+				'min'               => 1,
+				'step'              => 1,
+				'instructions'      => '1 shows first. Listings without a number come after the numbered ones, most recently edited first.',
+				'conditional_logic' => array( array( array( 'field' => 'field_hhv_featured', 'operator' => '==', 'value' => '1' ) ) ),
 			),
 			array(
 				'key'           => 'field_hhv_picks',
 				'name'          => 'hhv_picks',
-				'label'         => 'Featured on landing pages',
+				'label'         => 'Landing pages: Our picks',
 				'type'          => 'post_object',
 				'post_type'     => array( 'page' ),
 				'multiple'      => 1,
 				'return_format' => 'id',
 				'allow_null'    => 1,
 				'ui'            => 1,
-				'instructions'  => 'Shows in "Our picks" on each chosen area / vibe / menu page (up to three per page, most recently updated first).',
+				'instructions'  => 'Shows in the "Our picks" cards on each chosen area, vibe or menu page (up to three per page, most recently updated first).',
 			),
+			array(
+				'key'          => 'field_hhv_sponsor',
+				'name'         => 'hhv_sponsor',
+				'label'        => 'Listing pages: Featured card',
+				'type'         => 'true_false',
+				'ui'           => 1,
+				'instructions' => 'Shows in the third card of "Next round" at the bottom of other listing pages (paid: nearest one wins; unpaid: rotates with the homepage picks as "Our pick").',
+			),
+			array(
+				'key'          => 'field_hhv_paid',
+				'name'         => 'hhv_paid',
+				'label'        => 'Paid placement',
+				'type'         => 'true_false',
+				'ui'           => 1,
+				'instructions' => 'Ticked: this listing paid for its placements and its cards get the gold "Featured" tag. Not ticked: editorial pick, no tag, never expires.',
+			),
+			array(
+				'key'               => 'field_hhv_sponsor_until',
+				'name'              => 'hhv_sponsor_until',
+				'label'             => 'Sponsor until',
+				'type'              => 'date_picker',
+				'display_format'    => 'F j, Y',
+				'return_format'     => 'Ymd',
+				'first_day'         => 0,
+				'instructions'      => 'Dashboard only. After this day ALL placements above switch off by themselves. Empty = no end date. Purge Cloudflare when it ends.',
+				'conditional_logic' => array( array( array( 'field' => 'field_hhv_paid', 'operator' => '==', 'value' => '1' ) ) ),
+			),
+		),
+	) );
+
+	acf_add_local_field_group( array(
+		'key'        => 'group_hhv_venue',
+		'title'      => 'Happy Hour Vegas: card copy',
+		'position'   => 'side',
+		'menu_order' => 1,
+		'location'   => array( array( array( 'param' => 'post_type', 'operator' => '==', 'value' => 'gd_place' ) ) ),
+		'fields'     => array(
 			array(
 				'key'          => 'field_hhv_deal_summary',
 				'name'         => 'deal_summary',

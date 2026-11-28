@@ -217,7 +217,7 @@ function hhv_landing_filters() {
 
 /** Featured venue for a vibe/menu hero: the landing's pick, else the most recently updated venue with a photo. */
 function hhv_landing_featured( $l ) {
-	if ( $l['featured'] && 'publish' === get_post_status( $l['featured'] ) ) {
+	if ( $l['featured'] && 'publish' === get_post_status( $l['featured'] ) && hhv_placement_active( $l['featured'] ) ) {
 		return $l['featured'];
 	}
 	foreach ( array_slice( hhv_landing_venue_ids( $l ), 0, 20 ) as $id ) {
@@ -234,14 +234,15 @@ function hhv_landing_picks( $l ) {
 	if ( 'page' !== $l['mode'] ) {
 		return array();
 	}
-	return get_posts( array(
+	$ids = get_posts( array(
 		'post_type'      => 'gd_place',
 		'post_status'    => 'publish',
-		'posts_per_page' => 3,
+		'posts_per_page' => -1,
 		'meta_query'     => array( array( 'key' => 'hhv_picks', 'value' => '"' . $l['id'] . '"', 'compare' => 'LIKE' ) ), // ACF stores a serialized array of string IDs.
 		'orderby'        => 'modified',
 		'fields'         => 'ids',
 	) );
+	return array_slice( array_values( array_filter( $ids, 'hhv_placement_active' ) ), 0, 3 ); // Expired paid listings drop out.
 }
 
 /** Chip markup. */

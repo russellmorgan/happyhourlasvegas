@@ -74,10 +74,11 @@ $v        = $featured ? hhv_venue( $featured ) : null;
 			<?php endif; ?>
 		</div>
 		<?php if ( $v ) : ?>
-			<a class="hhv-lhero__feature" href="<?php echo esc_url( $v['url'] ); ?>">
-				<?php echo hhv_img( $v['image'], '' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+			<?php $tag = hhv_paid_label( $v['id'] ); // Gold "Featured" tag only for a running paid placement. ?>
+			<a class="hhv-lhero__feature<?php echo $tag ? ' hhv-card--tagged' : ''; ?>" href="<?php echo esc_url( $v['url'] ); ?>">
+				<?php echo hhv_img( $v['image'], '', $tag ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 				<span class="hhv-lhero__feature-text">
-					<span class="hhv-eyebrow"><?php echo esc_html( implode( ' · ', array_filter( array( 'Featured', $v['hood']->name ?? $v['area']->name ?? '' ) ) ) ); ?></span>
+					<span class="hhv-eyebrow"><?php echo esc_html( $v['hood']->name ?? $v['area']->name ?? '' ); ?></span>
 					<span class="hhv-lhero__feature-name"><?php echo esc_html( $v['name'] ); ?></span>
 				</span>
 			</a>
