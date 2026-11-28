@@ -23,10 +23,10 @@ $card   = fn( $id, $label = '' ) => hhv_venue_card( $id, array( 'size' => 'lg', 
 		<div class="hhv-cards hhv-home-picks__cards">
 			<?php
 			foreach ( $more['cards'] as $id ) {
-				echo $card( $id ); // phpcs:ignore WordPress.Security.EscapeOutput
+				echo $card( $id, hhv_paid_label( $id ) ); // Paid listings are tagged wherever they appear. phpcs:ignore WordPress.Security.EscapeOutput
 			}
 			if ( $more['featured'] ) {
-				echo $card( $more['featured'], $more['sponsor'] ? 'Featured' : 'Our pick' ); // phpcs:ignore WordPress.Security.EscapeOutput
+				echo $card( $more['featured'], hhv_paid_label( $more['featured'] ) ?: 'Our pick' ); // A paid listing is never "Our pick". phpcs:ignore WordPress.Security.EscapeOutput
 			}
 			?>
 		</div>

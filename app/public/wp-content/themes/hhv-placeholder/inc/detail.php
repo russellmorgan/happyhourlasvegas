@@ -326,6 +326,7 @@ function hhv_venue_more( $v ) {
 		sort( $pool );
 		$featured  = $pool ? $pool[ $v['id'] % count( $pool ) ] : null;
 	}
-	$count = $place ? count( array_intersect( hhv_place_ids( $place ), array_keys( hhv_venue_points() ) ) ) : 0;
+	$sponsor = $featured && hhv_is_paid( $featured ); // True for any running paid listing, also when it came from the fallback pool.
+	$count   = $place ? count( array_intersect( hhv_place_ids( $place ), array_keys( hhv_venue_points() ) ) ) : 0;
 	return array( 'place' => $place, 'cards' => $cards, 'featured' => $featured, 'sponsor' => $sponsor, 'count' => $count );
 }
