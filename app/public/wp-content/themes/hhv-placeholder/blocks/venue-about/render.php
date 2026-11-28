@@ -54,6 +54,7 @@ if ( $tag ) {
 					<p class="hhv-menu__note"><a href="<?php echo esc_url( home_url( '/contact-happy-hour-vegas/' ) ); ?>">Own this spot? Send us your menu.</a></p>
 				</div>
 			<?php endif; ?>
+			<?php echo hhv_menu_note_html( $v['id'] ); // Optional "Menu note" (inc/facts.php), escaped there. ?>
 			<?php echo $video ? hhv_video_figure( $video, true, 'hhv-vabout__video' ) : ''; // Escaped in hhv_video_figure(). ?>
 		</div>
 	</div>

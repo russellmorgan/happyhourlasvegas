@@ -69,6 +69,8 @@ body:has(.hhv-gallery__dialog[open]) { overflow: hidden; }
 .hhv-menu__row b { flex: none; max-width: 45%; color: var(--hhv-gold); font-weight: 600; text-align: right; }
 .hhv-menu__note { margin: 0; font-size: 13px; color: var(--text-on-dark-muted); }
 /* No menu yet: same card, one centered line + a link to the contact page. */
+/* Optional "Menu note" under the menu card (inc/facts.php). */
+.hhv-vabout__aside .hhv-menu-note { margin: -20px 0 0; font-size: 12px; line-height: 1.4; color: var(--text-on-dark-muted); }
 .hhv-menu--soon { gap: 8px; text-align: center; }
 .hhv-menu__soon { margin: 0; font-size: 15px; line-height: 1.4; color: var(--hhv-cream); }
 .hhv-menu--soon .hhv-menu__note a { color: var(--hhv-gold); }
@@ -152,6 +154,7 @@ body:has(.hhv-gallery__dialog[open]) { overflow: hidden; }
 	.hhv-vabout__title::after { min-width: 16px; }
 	.hhv-vabout__text { font-size: 14px; line-height: 1.5; }
 	.hhv-vabout__lead { font-size: 16px; }
+	.hhv-vabout__aside .hhv-menu-note { margin-top: -8px; }
 	.hhv-vabout__text.is-clamped { max-height: 6em; overflow: hidden; mask-image: linear-gradient(#000 55%, transparent); }
 	.hhv-vabout__more:not([hidden]) { display: flex; align-items: center; }
 	.hhv-menu { padding: 12px 14px; }
