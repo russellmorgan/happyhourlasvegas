@@ -21,9 +21,9 @@ say "3. theme 0.2.9"
 wp cache flush >/dev/null
 if ! pages_ok; then restore_all; exit 1; fi
 say "4. data fixes"
-wp eval-file $G/golive-descriptions-data.php
+wp eval-file - < $G/golive-descriptions-data.php
 say "5. descriptions, card lines, labels, fact statuses"
-wp eval-file $G/golive-descriptions-text.php
+wp eval-file - < $G/golive-descriptions-text.php  # by stdin: run by path this file printed and changed nothing on live (2026-11-28)
 wp cache flush >/dev/null; wp transient delete --all >/dev/null
 if ! pages_ok; then restore_all; exit 1; fi
 say "6. Cloudflare purge"
