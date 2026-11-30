@@ -258,10 +258,11 @@ function hhv_venue_card( $post, $args = array() ) {
 	$args = wp_parse_args( $args, array( 'size' => '', 'take' => false, 'deal' => false, 'place' => null, 'label' => '' ) );
 	$place = $args['place'] ?? hhv_venue_place( $v );
 	return sprintf(
-		'<a class="hhv-card%s%s" href="%s">%s%s<span class="hhv-card__title">%s</span>%s%s</a>',
+		'<a class="hhv-card%s%s" href="%s" data-hhv-card="%d">%s%s<span class="hhv-card__title">%s</span>%s%s</a>', // data-hhv-card: listing stats (inc/tracking.php)
 		$args['size'] ? ' hhv-card--' . esc_attr( $args['size'] ) : '',
 		$args['label'] ? ' hhv-card--tagged' : '',
 		esc_url( $v['url'] ),
+		(int) $v['id'],
 		hhv_img( $v['image'], '', $args['label'] ),
 		$place ? '<span class="hhv-eyebrow">' . esc_html( $place ) . '</span>' : '',
 		esc_html( $v['name'] ),

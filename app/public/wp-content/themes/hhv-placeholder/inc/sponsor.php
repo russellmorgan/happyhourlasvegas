@@ -109,6 +109,10 @@ function hhv_sponsor_email( $post_id, $type, $info = array() ) {
 		$lines[] = 'First paid month: ' . $fmt( $info['start'] ?? '' ) . ' to ' . $fmt( $until );
 		$lines[] = 'Go live today: ' . ( ! empty( $info['go_live'] ) ? 'yes, placements on from ' . $fmt( $from ) . ' (bonus days until the paid month starts)' : 'no, placements start ' . $fmt( $from ) );
 		$lines[] = 'Next charge: $500 on ' . $fmt( $info['next'] ?? '' ) . ', then monthly until cancelled.';
+		$needs   = function_exists( 'hhv_featured_missing_content' ) ? hhv_featured_missing_content( $post_id ) : array();
+		if ( $needs ) {
+			$lines[] = 'Needs before ' . $fmt( $info['start'] ?? $from ) . ': ' . hhv_featured_join( $needs ) . ' (the venue sees a to-do on their account page).';
+		}
 		$lines[] = '';
 		$lines[] = 'Switched on automatically: Paid placement, Featured card (Next round), Sponsor from + until.';
 		$lines[] = 'To do: pick their 3 target pages (Homepage / Landing pages in the Placements box; max 3 paid per page), book the content studio visit, then purge Cloudflare.';

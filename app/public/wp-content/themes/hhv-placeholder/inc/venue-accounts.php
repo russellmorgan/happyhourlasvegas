@@ -377,8 +377,15 @@ function hhv_venue_account_panel() {
 					?>
 					<li>
 						<span><a href="<?php echo esc_url( get_permalink( $p ) ); ?>"><strong><?php echo esc_html( get_the_title( $p ) ); ?></strong></a>
-							<small class="hhv-label"><?php echo esc_html( $paid ? 'Featured Happy Hour' . ( $d ? ', paid through ' . $d->format( 'F j, Y' ) : '' ) : ( $pack && ! GeoDir_Pricing_Package::is_free( $pack ) ? $pack->name : 'Free listing' ) ); ?></small></span>
-						<?php if ( ! $paid && 'publish' === $p->post_status ) : ?><a class="hhv-btn" href="<?php echo esc_url( function_exists( 'hhv_featured_can_upgrade' ) && hhv_featured_can_upgrade( $p->ID ) ? hhv_featured_upgrade_url( $p->ID ) : home_url( '/advertise/' ) ); ?>">Get featured</a><?php endif; ?>
+							<?php
+							$on_paid = $pack && ! GeoDir_Pricing_Package::is_free( $pack );
+							$from    = (string) get_post_meta( $p->ID, 'hhv_sponsor_from', true );
+							$soon    = $on_paid && $from > wp_date( 'Ymd' ) && ( $f = DateTime::createFromFormat( '!Ymd', $from ) ) ? $f->format( 'F j' ) : '';
+							$label   = $paid ? 'Featured Happy Hour' . ( $d ? ', paid through ' . $d->format( 'F j, Y' ) : '' ) : ( $soon ? $pack->name . ', starts ' . $soon : ( $on_paid ? $pack->name : 'Free listing' ) );
+							?>
+							<small class="hhv-label"><?php echo esc_html( $label ); ?></small></span>
+						<?php echo function_exists( 'hhv_featured_todo_html' ) ? hhv_featured_todo_html( $p->ID ) : ''; // Escaped there. ?>
+						<?php if ( ! $paid && ! $on_paid && 'publish' === $p->post_status ) : ?><a class="hhv-btn" href="<?php echo esc_url( function_exists( 'hhv_featured_can_upgrade' ) && hhv_featured_can_upgrade( $p->ID ) ? hhv_featured_upgrade_url( $p->ID ) : home_url( '/advertise/' ) ); ?>">Get featured</a><?php endif; ?>
 					</li>
 				<?php endforeach; ?>
 			</ul>

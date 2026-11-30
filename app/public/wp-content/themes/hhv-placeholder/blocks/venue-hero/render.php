@@ -13,19 +13,19 @@ $total    = count( $photos );
 $shown    = $total > 4 ? 3 : $total; // Desktop filmstrip: up to 4 photos, or 3 + an "all photos" tile.
 $features = array_diff( $v['features'], array( 'No Happy Hour' ) );
 $subtitle = implode( ' · ', array_filter( array( implode( ' + ', array_slice( $features, 0, 2 ) ), $v['area']->name ?? '' ) ) );
-$link     = fn( $url, $text, $ext = false ) => sprintf( '<a href="%s"%s>%s</a>', esc_url( $url ), $ext ? ' target="_blank" rel="noopener"' : '', esc_html( $text ) );
+$link     = fn( $url, $text, $ext = false, $type = '' ) => sprintf( '<a href="%s"%s%s>%s</a>', esc_url( $url ), $ext ? ' target="_blank" rel="noopener"' : '', $type ? ' data-hhv-link="' . esc_attr( $type ) . '"' : '', esc_html( $text ) );
 $meta     = array_filter( array(
 	'Menu'    => esc_html( preg_replace( '/\s*,\s*/', ', ', $v['cuisine'] ) ),
 	'Vibe'    => implode( ', ', array_map( fn( $l ) => $link( $l['url'], $l['label'] ), array_slice( $v['vibes'], 0, 3 ) ) ),
 	'Price'   => esc_html( $v['price_range'] ),
-	'Phone'   => $v['phone'] ? $link( 'tel:' . preg_replace( '/[^\d+]/', '', $v['phone'] ), hhv_phone_label( $v['phone'] ) ) : '',
-	'Website' => $v['website'] ? $link( $v['website'], hhv_url_host( $v['website'] ), true ) : '',
-	'Address' => $v['street'] ? $link( hhv_maps_url( $v ), $v['street'], true ) : '',
+	'Phone'   => $v['phone'] ? $link( 'tel:' . preg_replace( '/[^\d+]/', '', $v['phone'] ), hhv_phone_label( $v['phone'] ), false, 'phone' ) : '',
+	'Website' => $v['website'] ? $link( $v['website'], hhv_url_host( $v['website'] ), true, 'website' ) : '',
+	'Address' => $v['street'] ? $link( hhv_maps_url( $v ), $v['street'], true, 'directions' ) : '',
 ) );
 $back     = $v['area'] ?: $v['hood'];
 $dialog   = wp_unique_id( 'hhv-photos-' );
 ?>
-<section <?php echo get_block_wrapper_attributes( array( 'class' => 'hhv-vhero' ) ); ?>>
+<section <?php echo get_block_wrapper_attributes( array( 'class' => 'hhv-vhero' ) ); ?> data-hhv-listing="<?php echo (int) $v['id']; ?>">
 	<div class="hhv-wrap hhv-vhero__bar">
 		<nav class="hhv-crumbs hhv-vhero__crumbs" aria-label="Breadcrumb">
 			<?php foreach ( array_filter( array( $v['area'], $v['hood'] ) ) as $t ) : ?>

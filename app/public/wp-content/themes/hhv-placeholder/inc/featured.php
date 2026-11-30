@@ -139,8 +139,8 @@ function hhv_page_featured_count( $page_id ) {
 	return count( array_filter( $ids, 'hhv_is_paid' ) );
 }
 
-/** What a listing still needs before it can go live today (empty array = ready). */
-function hhv_featured_missing( $listing ) {
+/** What the listing itself still needs for a good Featured run: 3+ menu items, happy hour times (empty array = ready). */
+function hhv_featured_missing_content( $listing ) {
 	$missing = array();
 	$items   = 0;
 	for ( $i = 1; $i <= 10; $i++ ) {
@@ -155,7 +155,13 @@ function hhv_featured_missing( $listing ) {
 	if ( '' === trim( (string) $hours ) || '[]' === trim( (string) $hours ) ) {
 		$missing[] = 'happy hour times';
 	}
-	$open = false;
+	return $missing;
+}
+
+/** What a listing still needs before it can go live today: its content + an open Featured spot (empty array = ready). */
+function hhv_featured_missing( $listing ) {
+	$missing = hhv_featured_missing_content( $listing );
+	$open    = false;
 	foreach ( hhv_listing_landing_pages( $listing ) as $page ) {
 		if ( hhv_page_featured_count( $page ) < HHV_FEATURED_SPOTS ) {
 			$open = true;
@@ -210,8 +216,9 @@ add_filter( 'geodir_pricing_save_listing_invoice', function ( $invoice ) {
 		'recurring_fee' => 0,
 	) );
 	if ( ! empty( $GLOBALS['hhv_go_live_today'] ) && $d['bonus'] ) {
+		$last = hhv_featured_day_before( $d['start'] );
 		$invoice->add_fee( array(
-			'name'          => 'Bonus days: ' . hhv_featured_day( $d['today'] ) . ' to ' . hhv_featured_day( hhv_featured_day_before( $d['start'] ) ),
+			'name'          => $last === $d['today'] ? 'Bonus day: ' . hhv_featured_day( $d['today'] ) : 'Bonus days: ' . hhv_featured_day( $d['today'] ) . ' to ' . hhv_featured_day( $last ),
 			'initial_fee'   => 0,
 			'recurring_fee' => 0,
 		) );
@@ -333,3 +340,23 @@ add_filter( 'getpaid_get_subscription_statuses', function ( $statuses ) {
 	$statuses['trialling'] = 'Active'; // The first paid month (+ bonus days) runs as a Stripe trial; for venues it is simply active.
 	return $statuses;
 } );
+
+/**
+ * Account page to-do for a paid listing that isn't ready yet (inc/venue-accounts.php). Checked on every page load, so it
+ * disappears by itself once the menu items and times are in. '' when ready or not a running / upcoming paid listing.
+ */
+function hhv_featured_todo_html( $listing ) {
+	if ( ! get_post_meta( $listing, 'hhv_paid', true ) ) {
+		return '';
+	}
+	$until = (string) get_post_meta( $listing, 'hhv_sponsor_until', true );
+	if ( '' !== $until && $until < wp_date( 'Ymd' ) ) {
+		return ''; // Ended.
+	}
+	$missing = hhv_featured_missing_content( $listing );
+	if ( ! $missing ) {
+		return '';
+	}
+	$from = (string) get_post_meta( $listing, 'hhv_sponsor_from', true );
+	return '<p class="hhv-featured-todo">' . esc_html( 'Get the most from Featured: add ' . hhv_featured_join( $missing ) . ( $from ? ' before ' . hhv_featured_day( $from ) : '' ) . '. Need help? Reply to your receipt and we\'ll set it up for you.' ) . '</p>';
+}
