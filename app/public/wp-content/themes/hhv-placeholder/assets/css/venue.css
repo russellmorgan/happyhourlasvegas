@@ -1,10 +1,12 @@
 /* Venue pages (inc/venue-accounts.php): claim, sign-up, login, account, password, GetPaid checkout / invoices.
    Everything is scoped to body.hhv-venue, except the listing-page claim box (.hhv-claim-cta). */
 
-/* Listing page: "Own this spot?" box under the hero meta */
-.hhv-claim-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 18px; padding: 12px 14px; border: 1px solid var(--rule-gold); border-radius: var(--radius-md); max-width: 640px; }
-.hhv-claim-cta p { margin: 0; flex: 1 1 260px; font-size: 15px; color: var(--text-on-dark-muted); }
-.hhv-claim-cta strong { color: var(--hhv-cream); }
+/* Listing page: quiet claim line below the hours + map (blocks/venue-claim) */
+.hhv-vclaim { padding-block: 0 26px !important; border-top: 0 !important; }
+.hhv-vclaim .hhv-wrap { border-top: 1px solid var(--rule-gold); padding-top: 14px; }
+.hhv-claim-line { margin: 0; font-size: 15px; color: var(--text-on-dark-muted); }
+.hhv-claim-line a { color: var(--hhv-gold); font-weight: 600; text-underline-offset: 3px; }
+.hhv-claim-line a:hover { color: var(--hhv-cream); }
 
 /* Page frame: a narrow column of cream cards on the teal page */
 .hhv-venue .hhv-content { max-width: 760px; }
@@ -97,3 +99,4 @@
 .hhv-venue-panel__list li { flex-wrap: wrap; }
 .hhv-featured-todo { flex: 1 1 100%; order: 3; margin: 6px 0 0; padding: 10px 12px; background: var(--hhv-cream-soft); border-left: 5px solid var(--hhv-gold); border-radius: var(--radius-sm); font-size: 15px; }
 .hhv-plan__close { font-size: 15px; font-weight: 600; color: var(--hhv-teal); }
+.hhv-vwhen:has(+ .hhv-vclaim) { border-bottom: 0; } /* one band, one light divider */

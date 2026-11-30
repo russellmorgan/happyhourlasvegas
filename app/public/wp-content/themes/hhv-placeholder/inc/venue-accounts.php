@@ -73,11 +73,11 @@ function hhv_listing_claimable( $id ) {
 		&& GeoDir_Claim_Post::post_claim_allowed( $id ) && ! GeoDir_Claim_Post::is_claimed( $id ) && ! hhv_is_paused( $id );
 }
 
-/** Small "Own this spot?" box under the listing hero (blocks/venue-hero). '' when the listing is already claimed. */
+/** Quiet "Own this spot? Claim your listing" line below the hours + map (blocks/venue-claim). Owner: "Get featured". */
 function hhv_claim_cta_html( $id ) {
 	if ( function_exists( 'hhv_featured_can_upgrade' ) && hhv_featured_can_upgrade( $id ) ) { // The owner, logged in (never cached).
 		return sprintf(
-			'<div class="hhv-claim-cta"><p><strong>This is your listing.</strong> Put it at the top of the pages people use to pick a spot.</p><a class="hhv-btn" href="%s">Get featured</a></div>',
+			'<p class="hhv-claim-line">This is your listing. <a href="%s">Get featured</a> to put it at the top of the pages people use to pick a spot.</p>',
 			esc_url( hhv_featured_upgrade_url( $id ) )
 		);
 	}
@@ -85,7 +85,7 @@ function hhv_claim_cta_html( $id ) {
 		return ''; // Paid placements are already our clients: no claim prompt on their page.
 	}
 	return sprintf(
-		'<div class="hhv-claim-cta"><p><strong>Own this spot?</strong> Claim it free to keep your happy hour up to date, or get it featured.</p><a class="hhv-btn" href="%s">Claim this listing</a></div>',
+		'<p class="hhv-claim-line">Own this spot? <a href="%s">Claim your listing</a></p>',
 		esc_url( hhv_claim_url( $id ) )
 	);
 }

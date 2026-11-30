@@ -97,6 +97,9 @@ say "6. settings, pages, packages, redirects"
 wp --user=2 eval-file - < $G/golive-cashreg-config.php >> $LOG 2>&1
 grep -E "^(SKIP|SUMMARY|VERIFY|   )" $LOG | tail -n 12
 tail -n 3 $LOG | grep -q "^VERIFY OK" || stop "settings verify failed (log $LOG)"
+say "6b. Instagram cleanup (clears only @happyhourvegas and non-profile links; casino/shared accounts are only listed)"
+HHV_APPLY=1 wp eval-file - < $G/instagram-cleanup.php > $G/instagram-$TS.txt 2>&1
+tail -n 2 $G/instagram-$TS.txt | tee -a $LOG; grep -q "^VERIFY OK" $G/instagram-$TS.txt || stop "Instagram cleanup failed (log $G/instagram-$TS.txt)"
 wp rewrite flush --quiet; wp cache flush >/dev/null; wp transient delete --all >/dev/null; wp rankmath sitemap generate >/dev/null 2>&1
 
 say "7. checks (logged out)"
@@ -111,7 +114,7 @@ for u in claim-your-listing venue-signup login gp-checkout; do
 done
 say "   venue pages: no-cache + noindex OK"
 curl -s -o /dev/null -w "%{http_code} %{redirect_url}" "$H/venue-account/?nc=$TS" | grep -q "^302 $H/login/" || stop "/venue-account/ does not send logged-out visitors to login"
-c=$(curl -s "$P/the-steakhouse-circus-circus-happy-hour/?nc=$TS" | grep -c "hhv-claim-cta"); say "   claim box on THE Steakhouse: $c"; [ "$c" = 1 ] || stop "claim box missing"
+c=$(curl -s "$P/the-steakhouse-circus-circus-happy-hour/?nc=$TS" | grep -c 'class="hhv-claim-line">Own this spot?'); say "   claim line (below the map) on THE Steakhouse: $c"; [ "$c" = 1 ] || stop "claim line missing"
 c=$(curl -s "$H/claim-your-listing/?q=yard+house&nc=$TS" | grep -c "<li><span><strong>Yard House"); say "   claim search 'yard house': $c results"; [ "$c" -ge 1 ] || stop "claim search"
 c=$(curl -s "$H/advertise/?nc=$TS" | grep -c 'data-hhv-talk='); say "   advertise contact buttons: $c"; [ "$c" = 2 ] || stop "advertise page buttons"
 # Listing buttons (0.2.30): a listing with both links shows Instagram + Reservations, labelled for stats; one with neither shows none.

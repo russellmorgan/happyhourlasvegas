@@ -1,0 +1,12 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "hhv/venue-claim",
+	"title": "Venue: claim line",
+	"description": "Quiet \"Own this spot? Claim your listing\" line (or the owner's \"Get featured\") below the hours and map.",
+	"category": "hhv",
+	"icon": "id",
+	"usesContext": [ "postId" ],
+	"supports": { "html": false, "multiple": false },
+	"render": "file:./render.php"
+}

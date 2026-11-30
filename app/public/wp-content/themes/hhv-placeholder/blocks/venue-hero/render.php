@@ -56,11 +56,6 @@ $dialog   = wp_unique_id( 'hhv-photos-' );
 			</dl>
 		<?php endif; ?>
 		<?php echo hhv_confidence_html( $v['id'] ); // Verified badge / unconfirmed note (inc/facts.php), escaped there. ?>
-		<?php
-		if ( 'needs_call' !== get_post_meta( $v['id'], 'hhv_fact_status', true ) ) { // Needs a call already links to the claim page.
-			echo hhv_claim_cta_html( $v['id'] ); // "Own this spot? Claim this listing" while unclaimed (inc/venue-accounts.php), escaped there.
-		}
-		?>
 	</header>
 
 	<?php if ( $photos ) : ?>
