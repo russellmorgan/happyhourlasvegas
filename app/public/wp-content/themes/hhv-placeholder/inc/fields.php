@@ -107,10 +107,11 @@ add_action( 'acf/include_fields', function () {
 					''         => 'None (older description)',
 					'research' => 'From our research. We haven\'t sipped here yet.',
 					'guest'    => 'From our research and guest reviews. We haven\'t sipped here yet.',
+					'visited'  => 'We went. Here\'s the scoop.',
 				),
 				'default_value' => '',
 				'allow_null'    => 0,
-				'instructions'  => 'Pick a label for descriptions in the new format: the first paragraph shows as the lead and the label shows underneath. "Guest reviews" only when 3 or more sources mention the guest theme.',
+				'instructions'  => 'Pick a label for descriptions in the new format: the first paragraph shows as the lead and the label shows underneath. "Guest reviews" only when 3 or more sources mention the guest theme. "We went" only when Andrew or an HHV editor has visited in person.',
 			),
 		),
 	) );

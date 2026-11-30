@@ -16,6 +16,9 @@ function hhv_is_paid( $id ) {
 
 /** False once a paid listing's "Sponsor until" day has passed: then all its placements switch off. Editorial picks never expire. */
 function hhv_placement_active( $id ) {
+	if ( hhv_is_paused( $id ) ) {
+		return false; // "No Happy Hour" listings never show in placements.
+	}
 	if ( ! get_post_meta( $id, 'hhv_paid', true ) ) {
 		return true;
 	}
@@ -33,15 +36,14 @@ function hhv_paid_label( $id ) {
  * then the ones without a number, most recently edited first. $limit -1 = all of them.
  */
 function hhv_home_picks( $limit = 3 ) {
-	$ids = array_values( array_filter( get_posts( array(
+	$ids = array_values( array_filter( get_posts( hhv_grid_order( array(
 		'post_type'      => 'gd_place',
 		'post_status'    => 'publish',
 		'posts_per_page' => -1,
 		'meta_key'       => 'hhv_featured',
 		'meta_value'     => '1',
-		'orderby'        => 'modified',
 		'fields'         => 'ids',
-	) ), 'hhv_placement_active' ) );
+	) ) ), 'hhv_placement_active' ) ); // Grid order (inc/grid-order.php), not the edit date.
 	$rank = array();
 	foreach ( $ids as $i => $id ) {
 		$n          = (int) get_post_meta( $id, 'hhv_home_order', true );

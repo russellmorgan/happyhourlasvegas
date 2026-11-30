@@ -31,7 +31,7 @@ if ( 'location' === $l['type'] ) {
 		$chips = $terms;
 	}
 	$current = 1 === count( $l['areas'] ) ? $l['areas'][0] : 0;
-	$updated = $ids ? get_post_modified_time( 'F j, Y', false, $ids[0] ) : '';
+	$updated = $ids ? mysql2date( 'F j, Y', $GLOBALS['wpdb']->get_var( 'SELECT MAX(post_modified) FROM ' . $GLOBALS['wpdb']->posts . ' WHERE ID IN (' . implode( ',', array_map( 'intval', $ids ) ) . ')' ) ) : ''; // Newest edit among its listings (the grid no longer sorts by edit date).
 	?>
 	<section <?php echo get_block_wrapper_attributes( array( 'class' => 'hhv-lhero hhv-lhero--location' ) ); ?>>
 		<div class="hhv-wrap">

@@ -135,7 +135,11 @@ function hhv_desc_label( $id ) {
 	$labels = array(
 		'research' => "From our research. We haven't sipped here yet.",
 		'guest'    => "From our research and guest reviews. We haven't sipped here yet.",
+		'visited'  => "We went. Here's the scoop.",
 	);
+	if ( '' !== trim( (string) get_post_meta( $id, 'hhv_inperson_notes', true ) ) ) {
+		return $labels['visited']; // Someone from HHV went (In person notes, inc/facts.php).
+	}
 	return $labels[ (string) get_post_meta( $id, 'hhv_desc_label', true ) ] ?? '';
 }
 

@@ -49,7 +49,11 @@ function hhv_venue( $post = null ) {
 
 	$features = array_values( array_filter( array_map( 'trim', explode( ',', $f( 'features_' ) ) ) ) );
 	$image    = $f( 'featured_image' );
-	$hours    = hhv_parse_hours( $f( 'business_hours' ) );
+	$paused   = hhv_is_paused( $post->ID ); // "No Happy Hour" category (inc/facts.php): no times, no menu, off grids.
+	$hours    = hhv_parse_hours( $paused ? '' : $f( 'business_hours' ) );
+	if ( $paused ) {
+		$items = array();
+	}
 
 	$v = array(
 		'id'           => $post->ID,
@@ -71,7 +75,8 @@ function hhv_venue( $post = null ) {
 		'cuisine'      => $f( 'menu_items' ),
 		'features'     => $features,
 		'vibes'        => hhv_venue_vibes( $post->ID ),
-		'menu_text'    => $f( 'happy_hour_menu_with_prices' ),
+		'menu_text'    => $paused ? '' : $f( 'happy_hour_menu_with_prices' ),
+		'paused'       => $paused,
 		'menu'         => $items,
 		'area'         => $area,
 		'hood'         => $hood,
@@ -300,13 +305,16 @@ function hhv_landing_query_args( $landing, $extra = array() ) {
 	if ( $landing['tags'] ) {
 		$tax[] = array( 'taxonomy' => 'gd_place_tags', 'terms' => $landing['tags'] );
 	}
-	$args = array(
+	$args = hhv_grid_order( array( // Grid order (inc/grid-order.php), not the edit date.
 		'post_type'      => 'gd_place',
 		'post_status'    => 'publish',
 		'posts_per_page' => 12,
-		'orderby'        => 'modified',
 		'tax_query'      => $tax,
-	);
+	) );
+	if ( $none = hhv_no_happy_hour_term() ) { // Paused / no happy hour listings stay off every grid and count.
+		$tax[]             = array( 'taxonomy' => 'gd_placecategory', 'terms' => $none, 'operator' => 'NOT IN' );
+		$args['tax_query'] = $tax;
+	}
 	if ( ! empty( $extra['tax_query'] ) ) {
 		$args['tax_query'] = array_merge( $tax, $extra['tax_query'] );
 	}

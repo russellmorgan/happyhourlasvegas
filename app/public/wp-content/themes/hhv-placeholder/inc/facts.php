@@ -11,6 +11,7 @@ const HHV_FACT_STATUSES = array(
 	'checked'    => 'Checked',
 	'disputed'   => 'Disputed',
 	'needs_call' => 'Needs a call',
+	'paused'     => 'Paused', // Open, no happy hour right now: also put the listing in the "No Happy Hour" category.
 );
 
 /** Statuses that sort to the top of the Places list. */
@@ -35,7 +36,7 @@ add_action( 'acf/include_fields', function () {
 				'choices'       => array( '' => 'Not set' ) + HHV_FACT_STATUSES,
 				'default_value' => '',
 				'allow_null'    => 0,
-				'instructions'  => 'Checked: prices and times match an official source. Disputed: two official sources disagree (we show the newer one). Needs a call: no official source settles it.',
+				'instructions'  => 'Checked: prices and times match an official source. Disputed: two official sources disagree (we show the newer one). Needs a call: no official source settles it. Paused: open but no happy hour right now (also tick the "No Happy Hour" category).',
 			),
 			array(
 				'key'          => 'field_hhv_menu_note',
@@ -46,6 +47,24 @@ add_action( 'acf/include_fields', function () {
 				'maxlength'    => 200,
 				'instructions' => 'Optional. Small text under the menu card, e.g. "Another official source lists $7 margaritas. Call ahead to confirm." Not part of the schema.',
 			),
+			array(
+				'key'            => 'field_hhv_last_verified',
+				'name'           => 'hhv_last_verified',
+				'label'          => 'Last checked',
+				'type'           => 'date_picker',
+				'display_format' => 'F j, Y',
+				'return_format'  => 'Ymd',
+				'first_day'      => 0,
+				'instructions'   => 'Date of the last fact check. Checked shows "Verified [Month Year]" at the top of the listing; Needs a call shows "our best info as of [Month Year]".',
+			),
+			array(
+				'key'          => 'field_hhv_inperson_notes',
+				'name'         => 'hhv_inperson_notes',
+				'label'        => 'In person notes',
+				'type'         => 'textarea',
+				'rows'         => 5,
+				'instructions' => 'Private, never shown on the site. Who visited, the date, raw notes. When this has a note, the Description label becomes "We went. Here\'s the scoop." Claude works the notes into the description in HHV voice.',
+			),
 		),
 	) );
 } );
@@ -54,6 +73,59 @@ add_action( 'acf/include_fields', function () {
 function hhv_menu_note_html( $id ) {
 	$note = trim( (string) get_post_meta( $id, 'hhv_menu_note', true ) );
 	return '' === $note ? '' : '<p class="hhv-menu-note">' . esc_html( $note ) . '</p>';
+}
+
+/** The "No Happy Hour" category term ID, or 0. */
+function hhv_no_happy_hour_term() {
+	static $id = null;
+	if ( null === $id ) {
+		$t  = get_term_by( 'name', 'No Happy Hour', 'gd_placecategory' );
+		$id = $t ? (int) $t->term_id : 0;
+	}
+	return $id;
+}
+
+/** True when a listing is in "No Happy Hour" (Paused or no happy hour): no times, no menu, off grids and placements. */
+function hhv_is_paused( $id ) {
+	$none = hhv_no_happy_hour_term();
+	return $none && has_term( $none, 'gd_placecategory', $id );
+}
+
+// In person notes saved: switch the Description label to "We went" so the edit screen matches the site.
+add_action( 'acf/save_post', function ( $id ) {
+	if ( is_numeric( $id ) && 'gd_place' === get_post_type( $id ) && '' !== trim( (string) get_post_meta( $id, 'hhv_inperson_notes', true ) ) && 'visited' !== get_post_meta( $id, 'hhv_desc_label', true ) ) {
+		update_post_meta( $id, 'hhv_desc_label', 'visited' );
+		update_post_meta( $id, '_hhv_desc_label', 'field_hhv_desc_label' );
+	}
+}, 20 );
+
+/** Last checked date as a timestamp (site time zone), or 0. */
+function hhv_fact_checked_time( $id ) {
+	$d = (string) get_post_meta( $id, 'hhv_last_verified', true );
+	$t = preg_match( '/^\d{8}$/', $d ) ? DateTime::createFromFormat( '!Ymd', $d, wp_timezone() ) : false;
+	return $t ? $t->getTimestamp() : 0;
+}
+
+/**
+ * Public confidence line under the hero meta row (blocks/venue-hero). Small and quiet, never part of the schema.
+ * Checked + date = "Verified [Month Year]"; Needs a call = unconfirmed note + owner link; Disputed = nothing here
+ * (the menu note says it); Not set = nothing.
+ */
+function hhv_confidence_html( $id ) {
+	$status = (string) get_post_meta( $id, 'hhv_fact_status', true );
+	$when   = hhv_fact_checked_time( $id );
+	if ( 'checked' === $status && $when ) {
+		return '<p class="hhv-trust hhv-trust--ok"><span class="hhv-label">' . esc_html( 'Verified ' . wp_date( 'F Y', $when ) ) . '</span></p>';
+	}
+	if ( 'needs_call' === $status ) {
+		$when = $when ?: (int) get_post_modified_time( 'U', true, $id );
+		return sprintf(
+			'<div class="hhv-trust hhv-trust--soft"><p>%s</p><p><a href="%s">Own this spot? Confirm your happy hour.</a></p></div>',
+			esc_html( "We couldn't confirm this happy hour with the venue yet. This is our best info as of " . wp_date( 'F Y', $when ) . '.' ),
+			esc_url( home_url( '/contact-happy-hour-vegas/' ) ) // Later: the claim page.
+		);
+	}
+	return '';
 }
 
 // ---------- Dashboard: Places list ----------
@@ -80,6 +152,9 @@ add_action( 'manage_gd_place_posts_custom_column', function ( $col, $id ) {
 	}
 	$color = in_array( $s, HHV_FACT_URGENT, true ) ? '#C0392B' : '#7A8C3E';
 	printf( '<strong style="color:%s">%s</strong>', esc_attr( $color ), esc_html( HHV_FACT_STATUSES[ $s ] ) );
+	if ( $when = hhv_fact_checked_time( $id ) ) {
+		printf( '<br><span style="color:#8c8f94;font-size:12px">%s</span>', esc_html( wp_date( 'M j, Y', $when ) ) );
+	}
 }, 10, 2 );
 
 add_filter( 'manage_edit-gd_place_sortable_columns', fn( $cols ) => $cols + array( 'hhv_fact_status' => 'hhv_fact_status' ) );

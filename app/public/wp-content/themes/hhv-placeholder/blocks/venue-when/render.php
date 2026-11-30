@@ -23,7 +23,7 @@ $map     = hhv_venue_map_html( $v );
 			<?php if ( $any ) : ?><span class="hhv-eyebrow">Times shown noon to 2am</span><?php endif; ?>
 		</div>
 		<?php if ( ! $any ) : ?>
-			<p class="hhv-muted">We don't have this venue's happy hour times yet.</p>
+			<p class="hhv-muted"><?php echo $v['paused'] ? 'No happy hour right now. We\'ll recheck and update this page.' : 'We don\'t have this venue\'s happy hour times yet.'; ?></p>
 		<?php else : ?>
 			<div class="hhv-week">
 				<span></span>

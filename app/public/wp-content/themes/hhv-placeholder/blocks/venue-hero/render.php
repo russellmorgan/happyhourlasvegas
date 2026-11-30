@@ -51,6 +51,7 @@ $dialog   = wp_unique_id( 'hhv-photos-' );
 				<?php endforeach; ?>
 			</dl>
 		<?php endif; ?>
+		<?php echo hhv_confidence_html( $v['id'] ); // Verified badge / unconfirmed note (inc/facts.php), escaped there. ?>
 	</header>
 
 	<?php if ( $photos ) : ?>

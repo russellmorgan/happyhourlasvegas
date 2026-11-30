@@ -14,19 +14,13 @@ $groups  = hhv_menu_groups( $v );
 $menu    = $groups ? '' : ( $v['menu_text'] ? hhv_menu_text_html( $v['menu_text'] ) : '' );
 $video   = hhv_video( $v['id'] );
 $text_id = wp_unique_id( 'hhv-about-' );
-$tag     = $content ? hhv_desc_label( $v['id'] ) : ''; // New format: lead paragraph + label (inc/detail.php).
-$lead    = '';
-if ( $tag ) {
-	list( $lead, $content ) = hhv_split_lead( $content );
-	$lead = $lead ? preg_replace( '#^<p#', '<p class="hhv-vabout__lead"', $lead ) : '';
-}
+$tag     = $content ? hhv_desc_label( $v['id'] ) : ''; // Label under the description (inc/detail.php). One font, one size: no lead paragraph.
 ?>
 <section <?php echo get_block_wrapper_attributes( array( 'class' => 'hhv-vabout' ) ); ?>>
-	<div class="hhv-wrap hhv-vabout__grid<?php echo $content || $lead ? '' : ' is-aside-only'; ?>">
-		<?php if ( $content || $lead ) : ?>
+	<div class="hhv-wrap hhv-vabout__grid<?php echo $content ? '' : ' is-aside-only'; ?>">
+		<?php if ( $content ) : ?>
 			<div class="hhv-vabout__main">
 				<h2 class="hhv-display hhv-h2 hhv-vabout__title">About this happy hour</h2>
-				<?php echo $lead; // the_content output. ?>
 				<?php if ( $content ) : ?>
 				<div class="hhv-vabout__text" id="<?php echo esc_attr( $text_id ); ?>" data-hhv-more><?php echo $content; // the_content output. ?></div>
 				<button type="button" class="hhv-vabout__more hhv-label" aria-controls="<?php echo esc_attr( $text_id ); ?>" aria-expanded="false" hidden>Read more</button>
@@ -35,7 +29,8 @@ if ( $tag ) {
 			</div>
 		<?php endif; ?>
 		<div class="hhv-vabout__aside">
-			<?php if ( $groups || $menu ) : ?>
+			<?php if ( $v['paused'] ) : // "No Happy Hour" listing: no menu card. ?>
+			<?php elseif ( $groups || $menu ) : ?>
 				<div class="hhv-menu">
 					<?php if ( $groups ) : ?>
 						<?php foreach ( $groups as $label => $items ) : ?>

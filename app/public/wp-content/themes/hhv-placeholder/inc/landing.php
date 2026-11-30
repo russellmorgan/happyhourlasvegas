@@ -234,14 +234,13 @@ function hhv_landing_picks( $l ) {
 	if ( 'page' !== $l['mode'] ) {
 		return array();
 	}
-	$ids = get_posts( array(
+	$ids = get_posts( hhv_grid_order( array(
 		'post_type'      => 'gd_place',
 		'post_status'    => 'publish',
 		'posts_per_page' => -1,
 		'meta_query'     => array( array( 'key' => 'hhv_picks', 'value' => '"' . $l['id'] . '"', 'compare' => 'LIKE' ) ), // ACF stores a serialized array of string IDs.
-		'orderby'        => 'modified',
 		'fields'         => 'ids',
-	) );
+	) ) ); // Grid order (inc/grid-order.php), not the edit date.
 	return array_slice( array_values( array_filter( $ids, 'hhv_placement_active' ) ), 0, 3 ); // Expired paid listings drop out.
 }
 
