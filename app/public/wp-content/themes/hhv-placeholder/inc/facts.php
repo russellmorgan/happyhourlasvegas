@@ -122,7 +122,7 @@ function hhv_confidence_html( $id ) {
 		return sprintf(
 			'<div class="hhv-trust hhv-trust--soft"><p>%s</p><p><a href="%s">Own this spot? Confirm your happy hour.</a></p></div>',
 			esc_html( "We couldn't confirm this happy hour with the venue yet. This is our best info as of " . wp_date( 'F Y', $when ) . '.' ),
-			esc_url( home_url( '/contact-happy-hour-vegas/' ) ) // Later: the claim page.
+			esc_url( function_exists( 'hhv_listing_claimable' ) && hhv_listing_claimable( $id ) ? hhv_claim_url( $id ) : home_url( '/contact-happy-hour-vegas/' ) ) // Claim page while unclaimed (inc/venue-accounts.php).
 		);
 	}
 	return '';

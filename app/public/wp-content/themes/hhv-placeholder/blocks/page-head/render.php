@@ -34,7 +34,7 @@ if ( $post ) {
 	if ( $mins >= 3 ) {
 		$bits[] = esc_html( $mins . ' min read' );
 	}
-	$meta = implode( '<span class="hhv-pagehead__dot">&middot;</span>', $bits );
+	$meta = function_exists( 'hhv_is_venue_page' ) && hhv_is_venue_page( $post->ID ) ? '' : implode( '<span class="hhv-pagehead__dot">&middot;</span>', $bits ); // Venue pages (login, claim, checkout...): no "Last updated".
 } elseif ( is_search() ) {
 	$title = 'Search: ' . get_search_query();
 } elseif ( is_404() ) {

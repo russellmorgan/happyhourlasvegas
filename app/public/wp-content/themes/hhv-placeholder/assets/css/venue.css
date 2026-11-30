@@ -1,0 +1,79 @@
+/* Venue pages (inc/venue-accounts.php): claim, sign-up, login, account, password, GetPaid checkout / invoices.
+   Everything is scoped to body.hhv-venue, except the listing-page claim box (.hhv-claim-cta). */
+
+/* Listing page: "Own this spot?" box under the hero meta */
+.hhv-claim-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 18px; padding: 12px 14px; border: 1px solid var(--rule-gold); border-radius: var(--radius-md); max-width: 640px; }
+.hhv-claim-cta p { margin: 0; flex: 1 1 260px; font-size: 15px; color: var(--text-on-dark-muted); }
+.hhv-claim-cta strong { color: var(--hhv-cream); }
+
+/* Page frame: a narrow column of cream cards on the teal page */
+.hhv-venue .hhv-content { max-width: 760px; }
+.hhv-venue .hhv-prose > * + * { margin-top: 18px; }
+.hhv-card,
+.hhv-venue .bsui .card,
+.hhv-venue .getpaid-payment-form,
+.hhv-venue .wpinv-receipt,
+.hhv-venue .getpaid-user-content { background: var(--hhv-cream); color: var(--hhv-teal); border: 0 !important; border-radius: var(--radius-lg); box-shadow: var(--shadow-frame); padding: clamp(18px, 4vw, 32px) !important; box-sizing: border-box; }
+.hhv-card { margin: 0 0 18px; }
+.hhv-card a, .hhv-venue .bsui .card a { color: var(--hhv-teal); text-decoration-color: var(--hhv-gold); text-underline-offset: 3px; }
+.hhv-card > :first-child { margin-top: 0; }
+.hhv-card > :last-child { margin-bottom: 0; }
+.hhv-card .hhv-h2, .hhv-venue .bsui .card-title { font-family: var(--font-display); font-weight: 400; text-transform: uppercase; font-size: clamp(28px, 4vw, 36px); line-height: 1; color: var(--hhv-teal); text-shadow: none; margin: 0 0 14px; }
+.hhv-card--ok { border-left: 6px solid var(--hhv-gold) !important; }
+.hhv-venue-panel__title { margin: 30px 0 12px; }
+
+/* Inputs on cream */
+.hhv-card label, .hhv-venue .bsui .form-label { display: block; font-family: var(--font-label); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; font-size: 14px; margin: 0 0 6px; color: var(--hhv-teal); }
+.hhv-venue .bsui .visually-hidden.form-label { position: absolute !important; }
+.hhv-card .hhv-input, .hhv-card select.hhv-input, .hhv-card textarea.hhv-input,
+.hhv-venue .bsui .form-control, .hhv-venue .bsui .form-select { width: 100%; box-sizing: border-box; background: var(--hhv-cream-soft) !important; color: var(--hhv-teal) !important; border: 1.5px solid var(--hhv-teal) !important; border-radius: var(--radius-sm) !important; padding: 11px 14px !important; font: inherit; font-size: 16px; box-shadow: none !important; }
+.hhv-card .hhv-input::placeholder, .hhv-venue .bsui .form-control::placeholder { color: var(--text-on-light-muted); }
+.hhv-card .hhv-input:focus-visible, .hhv-venue .bsui .form-control:focus { outline: 3px solid var(--hhv-gold); outline-offset: 1px; }
+.hhv-venue .bsui .input-group-text { background: var(--hhv-cream-soft); border: 1.5px solid var(--hhv-teal); color: var(--hhv-teal); }
+.hhv-venue .bsui .form-check-input:checked { background-color: var(--hhv-teal); border-color: var(--hhv-teal); }
+
+/* Buttons */
+.hhv-venue .bsui .btn-primary, .hhv-venue .bsui .btn-success, .hhv-venue .getpaid-payment-form .btn-primary, .hhv-venue #getpaid-pay-now { background: var(--hhv-teal) !important; color: var(--hhv-cream) !important; border: 0 !important; border-radius: var(--radius-sm) !important; font-family: var(--font-label); font-weight: 600; text-transform: uppercase; letter-spacing: .08em; font-size: 16px; padding: 12px 20px; }
+.hhv-venue .bsui .btn-primary:hover, .hhv-venue #getpaid-pay-now:hover { background: var(--hhv-teal-ink) !important; color: var(--hhv-gold) !important; }
+.hhv-venue .bsui .btn-outline-primary, .hhv-venue .bsui .btn-secondary { background: transparent !important; color: var(--hhv-teal) !important; border: 1.5px solid var(--hhv-teal) !important; }
+.hhv-btn--line { background: transparent; color: var(--hhv-teal) !important; box-shadow: inset 0 0 0 1.5px var(--hhv-teal); }
+.hhv-btn--line:hover { background: var(--hhv-cream-soft); }
+.hhv-card .hhv-btn:not(.hhv-btn--teal):not(.hhv-btn--line) { background: var(--hhv-gold); }
+.hhv-card .hhv-btn:not(.hhv-btn--teal):not(.hhv-btn--line):hover { background: var(--hhv-gold-deep); color: var(--hhv-cream) !important; }
+.hhv-claim__actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* Messages */
+.hhv-venue .bsui .alert { border-radius: var(--radius-md); border: 0; border-left: 5px solid var(--hhv-gold); background: var(--hhv-cream-soft); color: var(--hhv-teal); }
+.hhv-venue .bsui .alert-danger, .hhv-claim__error { border-left-color: var(--hhv-heart); }
+.hhv-claim__error { background: var(--hhv-cream-soft); color: var(--hhv-teal); border-left: 5px solid var(--hhv-heart); padding: 10px 12px; border-radius: var(--radius-sm); }
+.hhv-venue .uwp-footer-links, .hhv-venue .uwp-register-link, .hhv-venue .uwp-forgot-password-link { font-size: 15px; }
+
+/* Claim page */
+.hhv-claim__for { margin: 0 0 14px; font-size: 18px; }
+.hhv-claim__for .hhv-label { color: var(--hhv-gold); margin-right: 6px; }
+.hhv-claim__for a { color: var(--hhv-cream); }
+.hhv-claim__search { display: flex; gap: 8px; flex-wrap: wrap; }
+.hhv-claim__search .hhv-input { flex: 1 1 220px; }
+.hhv-claim__results, .hhv-venue-panel__list { list-style: none; margin: 16px 0 0; padding: 0; }
+.hhv-claim__results li, .hhv-venue-panel__list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--rule-light); }
+.hhv-claim__results li span, .hhv-venue-panel__list li span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hhv-claim__results small, .hhv-venue-panel__list small { color: var(--text-on-light-muted); font-size: 13px; }
+.hhv-claim__help, .hhv-venue-panel__help { font-size: 15px; color: var(--text-on-light-muted); }
+.hhv-claim__plans { border: 0; margin: 8px 0 18px; padding: 0; display: grid; gap: 12px; }
+.hhv-claim__plans legend { font-size: 14px; margin-bottom: 8px; }
+.hhv-plan { position: relative; display: grid !important; gap: 4px; padding: 16px 16px 16px 48px; border: 1.5px solid var(--rule-light); border-radius: var(--radius-md); background: var(--hhv-cream-soft); cursor: pointer; text-transform: none !important; letter-spacing: 0 !important; font-family: var(--font-body) !important; font-weight: 400 !important; }
+.hhv-plan input { position: absolute; left: 16px; top: 20px; width: 20px; height: 20px; accent-color: var(--hhv-teal); }
+.hhv-plan:has(input:checked) { border-color: var(--hhv-teal); box-shadow: inset 0 0 0 1px var(--hhv-teal); }
+.hhv-plan--featured { border-color: var(--hhv-gold); }
+.hhv-plan__name { font-size: 26px; color: var(--hhv-teal); }
+.hhv-plan__price { color: var(--hhv-gold-deep); font-size: 15px; }
+.hhv-plan__perks { font-size: 15px; color: var(--text-on-light-muted); }
+
+/* GetPaid checkout / invoices */
+.hhv-venue .getpaid-payment-form { max-width: none; }
+.hhv-venue .getpaid-payment-form .table, .hhv-venue .bsui .table { color: var(--hhv-teal); --bs-table-bg: transparent; }
+.hhv-venue .getpaid-payment-form .getpaid-payment-form-items-cart-header { font-family: var(--font-label); text-transform: uppercase; letter-spacing: .06em; }
+
+@media (max-width: 600px) {
+	.hhv-claim__results li, .hhv-venue-panel__list li { flex-direction: column; align-items: flex-start; }
+}
