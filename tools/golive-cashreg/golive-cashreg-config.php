@@ -172,6 +172,7 @@ $expect( $item->exists() && 500 == $item->get_price() && $item->is_recurring() &
 $expect( '$500 per month' === hhv_package_price_line( $p ), 'claim page plan line' );
 $expect( function_exists( 'hhv_featured_dates' ) && has_filter( 'getpaid_stripe_subscription_data' ), 'theme sets Stripe renewal day (inc/featured.php)' );
 $expect( 'Active' === getpaid_get_subscription_status_label( 'trialling' ), 'subscription status label' );
+$expect( function_exists( 'hhv_reservation_link' ) && function_exists( 'hhv_instagram_link' ) && acf_get_field( 'field_hhv_featured_reservations' ), 'listing buttons + Featured reservation link field (theme 0.2.30+)' );
 $expect( hhv_advertise_featured_package() === (int) $fid, 'Advertise "Get featured" package lookup' );
 $expect( (int) $claim === hhv_claim_page_id(), 'claim page' );
 $expect( 'advertise' === get_post_field( 'post_name', $adv ) && $ADV_TITLE === get_post_meta( $adv, 'rank_math_title', true ), 'advertise page' );

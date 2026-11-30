@@ -43,7 +43,7 @@ say "   staging CLEAN (backup $SDB)"
 say "1. preflight"
 cd $L || exit 1
 grep -q "^Version: 0.2.11$" $T/style.css || stop "live theme is $(grep -m1 Version $T/style.css), expected 0.2.11 (tonight's go-live)"
-grep -q "^Version: 0.2.\(2[3-9]\|[3-9][0-9]\)$" $ST/style.css || stop "staging theme is $(grep -m1 Version $ST/style.css), expected 0.2.23+ (new Featured model)"
+grep -q "^Version: 0.2.\([3-9][0-9]\)$" $ST/style.css || stop "staging theme is $(grep -m1 Version $ST/style.css), expected 0.2.30+ (Featured model + listing buttons)"
 for f in $(cd $ST && find . -name "*.php"); do php -l $ST/$f >/dev/null 2>&1 || stop "syntax error in staging theme $f"; done
 for f in $G/*.php; do php -l $f >/dev/null 2>&1 || stop "syntax error in $f"; done
 for p in $PLUGINS; do [ -d $S/wp-content/plugins/$p ] || stop "staging has no $p"; [ -e $L/wp-content/plugins/$p ] && stop "live already has $p"; done
@@ -114,6 +114,10 @@ curl -s -o /dev/null -w "%{http_code} %{redirect_url}" "$H/venue-account/?nc=$TS
 c=$(curl -s "$P/the-steakhouse-circus-circus-happy-hour/?nc=$TS" | grep -c "hhv-claim-cta"); say "   claim box on THE Steakhouse: $c"; [ "$c" = 1 ] || stop "claim box missing"
 c=$(curl -s "$H/claim-your-listing/?q=yard+house&nc=$TS" | grep -c "<li><span><strong>Yard House"); say "   claim search 'yard house': $c results"; [ "$c" -ge 1 ] || stop "claim search"
 c=$(curl -s "$H/advertise/?nc=$TS" | grep -c 'data-hhv-talk='); say "   advertise contact buttons: $c"; [ "$c" = 2 ] || stop "advertise page buttons"
+# Listing buttons (0.2.30): a listing with both links shows Instagram + Reservations, labelled for stats; one with neither shows none.
+h=$(curl -s "$P/butcher-thief-happy-hour/?nc=$TS"); c=$(echo "$h" | grep -o 'data-hhv-link="\(instagram\|reservations\)"' | sort -u | wc -l)
+say "   Butcher & Thief Instagram + Reservations buttons: $c of 2"; [ "$c" = 2 ] || stop "listing buttons missing"
+c=$(curl -s "$P/harvest-happy-hour/?nc=$TS" | grep -c 'data-hhv-link="\(instagram\|reservations\)"'); [ "$c" = 0 ] || say "   note: Harvest now has Instagram/Reservations links ($c), fine if filled since"
 
 say "8. Cloudflare purge"
 wp eval '(new \CF\WordPress\Hooks())->purgeCacheEverything(); echo "purge requested\n";'

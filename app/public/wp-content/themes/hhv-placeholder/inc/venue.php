@@ -70,6 +70,7 @@ function hhv_venue( $post = null ) {
 		'phone'        => $f( 'phone' ),
 		'website'      => $f( 'website' ),
 		'reservations' => $f( 'reservations_link' ),
+		'instagram'    => $f( 'instagram' ),
 		'video'        => $f( 'video' ),
 		'price_range'  => $f( 'price_range' ),
 		'cuisine'      => $f( 'menu_items' ),
@@ -354,4 +355,40 @@ function hhv_landings( $type ) {
 /** "31 Happy Hours". */
 function hhv_count_label( $n ) {
 	return sprintf( _n( '%s Happy Hour', '%s Happy Hours', $n ), number_format_i18n( $n ) );
+}
+
+/** Instagram profile URL + "@handle" label for the listing hero ('' when empty or not a profile link). */
+function hhv_instagram_link( $url ) {
+	$url = trim( (string) $url );
+	if ( ! preg_match( '#^https?://(www\.)?(instagram\.com|instagr\.am)/([a-z0-9._]{1,30})/?(\?.*)?$#i', $url, $m ) ) {
+		return array( '', '' );
+	}
+	return array( 'https://www.instagram.com/' . strtolower( $m[3] ) . '/', '@' . strtolower( $m[3] ) );
+}
+
+/**
+ * Reservations link for the listing hero: the "Featured reservation link (tracking)" while the listing is a running paid
+ * placement, else the regular GeoDirectory reservations_link. Label = the booking platform (postmeta
+ * hhv_reservations_platform from tools/link-import, else from the address), else the site's host.
+ */
+function hhv_reservation_link( $id, $regular ) {
+	$featured = trim( (string) get_post_meta( $id, 'hhv_featured_reservations', true ) );
+	$url      = $featured && function_exists( 'hhv_is_paid' ) && hhv_is_paid( $id ) ? $featured : trim( (string) $regular );
+	if ( ! preg_match( '#^https?://#i', $url ) ) {
+		return array( '', '' );
+	}
+	$host = strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) );
+	$known = array( 'opentable.com' => 'OpenTable', 'toasttab.com' => 'Toast', 'resy.com' => 'Resy', 'sevenrooms.com' => 'SevenRooms', 'exploretock.com' => 'Tock', 'tock.com' => 'Tock', 'yelp.com' => 'Yelp' );
+	$label = '';
+	foreach ( $known as $d => $name ) {
+		if ( $host === $d || substr( $host, -strlen( '.' . $d ) ) === '.' . $d ) {
+			$label = $name;
+			break;
+		}
+	}
+	if ( ! $label && $url === trim( (string) $regular ) ) {
+		$p = (string) get_post_meta( $id, 'hhv_reservations_platform', true );
+		$label = $p && 'Other' !== $p ? $p : '';
+	}
+	return array( $url, $label ?: hhv_url_host( $url ) );
 }

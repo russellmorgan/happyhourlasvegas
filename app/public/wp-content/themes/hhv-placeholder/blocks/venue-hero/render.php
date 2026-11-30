@@ -13,6 +13,8 @@ $total    = count( $photos );
 $shown    = $total > 4 ? 3 : $total; // Desktop filmstrip: up to 4 photos, or 3 + an "all photos" tile.
 $features = array_diff( $v['features'], array( 'No Happy Hour' ) );
 $subtitle = implode( ' · ', array_filter( array( implode( ' + ', array_slice( $features, 0, 2 ) ), $v['area']->name ?? '' ) ) );
+$ig       = hhv_instagram_link( $v['instagram'] ?? '' );          // inc/venue.php
+$res      = hhv_reservation_link( $v['id'], $v['reservations'] ?? '' ); // Featured tracking link while paid
 $link     = fn( $url, $text, $ext = false, $type = '' ) => sprintf( '<a href="%s"%s%s>%s</a>', esc_url( $url ), $ext ? ' target="_blank" rel="noopener"' : '', $type ? ' data-hhv-link="' . esc_attr( $type ) . '"' : '', esc_html( $text ) );
 $meta     = array_filter( array(
 	'Menu'    => esc_html( preg_replace( '/\s*,\s*/', ', ', $v['cuisine'] ) ),
@@ -20,6 +22,8 @@ $meta     = array_filter( array(
 	'Price'   => esc_html( $v['price_range'] ),
 	'Phone'   => $v['phone'] ? $link( 'tel:' . preg_replace( '/[^\d+]/', '', $v['phone'] ), hhv_phone_label( $v['phone'] ), false, 'phone' ) : '',
 	'Website' => $v['website'] ? $link( $v['website'], hhv_url_host( $v['website'] ), true, 'website' ) : '',
+	'Instagram'    => $ig[0] ? $link( $ig[0], $ig[1], true, 'instagram' ) : '',
+	'Reservations' => $res[0] ? $link( $res[0], $res[1], true, 'reservations' ) : '',
 	'Address' => $v['street'] ? $link( hhv_maps_url( $v ), $v['street'], true, 'directions' ) : '',
 ) );
 $back     = $v['area'] ?: $v['hood'];

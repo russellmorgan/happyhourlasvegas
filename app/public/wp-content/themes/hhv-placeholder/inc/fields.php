@@ -83,6 +83,14 @@ add_action( 'acf/include_fields', function () {
 				'instructions'      => 'Dashboard only. After this day ALL placements above switch off by themselves. Empty = no end date. Purge Cloudflare when it ends.',
 				'conditional_logic' => array( array( array( 'field' => 'field_hhv_paid', 'operator' => '==', 'value' => '1' ) ) ),
 			),
+			array(
+				'key'               => 'field_hhv_featured_reservations',
+				'name'              => 'hhv_featured_reservations',
+				'label'             => 'Featured reservation link (tracking)',
+				'type'              => 'url',
+				'instructions'      => 'Optional. While this paid placement runs, the listing\'s Reservations button uses this link (e.g. with tracking added). When the sponsorship ends, the button goes back to the regular reservations link by itself.',
+				'conditional_logic' => array( array( array( 'field' => 'field_hhv_paid', 'operator' => '==', 'value' => '1' ) ) ),
+			),
 		),
 	) );
 
