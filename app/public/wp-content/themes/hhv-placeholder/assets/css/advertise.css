@@ -1,0 +1,74 @@
+/* Advertise page (blocks/advertise, templates/page-advertise.html). Cards and form inputs reuse venue.css (.hhv-card). */
+
+.hhv-adv__hero { padding: clamp(48px, 9vw, 96px) 0 clamp(40px, 7vw, 72px); background: var(--vignette), var(--hhv-teal); }
+.hhv-adv__hero .hhv-hero { max-width: 14ch; }
+.hhv-adv__lead { max-width: 56ch; font-size: clamp(18px, 2.2vw, 21px); line-height: 1.5; color: var(--text-on-dark-muted); margin: 18px 0 26px; }
+.hhv-adv__actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 0; }
+.hhv-btn--ghost { background: transparent; color: var(--hhv-cream) !important; box-shadow: inset 0 0 0 1.5px var(--hhv-cream); }
+.hhv-btn--ghost:hover { background: rgba(239, 227, 196, .1); }
+.hhv-adv__notice { margin: 18px 0 0; padding: 12px 16px; border-left: 5px solid var(--hhv-gold); background: var(--hhv-teal-deep); border-radius: var(--radius-sm); }
+.hhv-adv__notice--error { border-left-color: var(--hhv-heart); }
+.hhv-adv__notice a { color: var(--hhv-cream); }
+
+.hhv-adv .hhv-band { padding-block: clamp(40px, 6vw, 72px); }
+.hhv-adv .hhv-h2 { margin-bottom: 22px; }
+.hhv-adv .hhv-band--cream .hhv-eyebrow { color: var(--hhv-gold-deep); margin: 0 0 8px; }
+
+/* Three ways in */
+.hhv-adv__cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
+.hhv-adv__card { position: relative; display: flex; flex-direction: column; background: var(--hhv-cream-soft); border: 1.5px solid var(--rule-light); border-radius: var(--radius-lg); padding: 24px; }
+.hhv-adv__card h3 { font-size: 30px; line-height: .95; color: var(--hhv-teal); margin: 0 0 12px; }
+.hhv-adv__card p { margin: 0 0 14px; line-height: 1.5; }
+.hhv-adv__card-sub { font-size: 14px; color: var(--hhv-gold-deep); }
+.hhv-adv__card-cta { margin-top: auto !important; padding-top: 6px; }
+.hhv-adv__card--featured { background: var(--hhv-teal); color: var(--hhv-cream); border-color: var(--hhv-gold); box-shadow: var(--shadow-frame); }
+.hhv-adv__card--featured h3 { color: var(--hhv-gold); }
+.hhv-adv__tag { position: absolute; top: -12px; left: 24px; background: var(--hhv-gold); color: var(--hhv-teal); font-size: 13px; padding: 3px 10px; border-radius: var(--radius-sm); }
+
+/* What you get */
+.hhv-adv__perks { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 26px 32px; }
+.hhv-adv__perks h3 { color: var(--hhv-gold); font-size: 20px; margin: 0 0 8px; }
+.hhv-adv__perks p { margin: 0; line-height: 1.55; color: var(--text-on-dark-muted); }
+
+/* How it works */
+.hhv-adv__steps { list-style: none; counter-reset: hhv-step; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 22px; }
+.hhv-adv__steps li { counter-increment: hhv-step; position: relative; padding-top: 58px; line-height: 1.5; color: var(--text-on-dark-muted); }
+.hhv-adv__steps li::before { content: counter(hhv-step); position: absolute; top: 0; left: 0; font-family: var(--font-display); font-size: 56px; line-height: 1; color: var(--hhv-gold); text-shadow: var(--shadow-heading); }
+.hhv-adv__steps strong { display: block; font-size: 26px; color: var(--hhv-cream); margin-bottom: 4px; }
+
+/* Audience */
+.hhv-adv__stats { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px; }
+.hhv-adv__stats li { color: var(--text-on-dark-muted); font-size: 18px; line-height: 1.4; border-top: 3px solid var(--hhv-gold); padding-top: 14px; }
+.hhv-adv__stats .hhv-display { display: block; font-size: clamp(64px, 10vw, 104px); color: var(--hhv-cream); text-shadow: var(--shadow-display); }
+
+/* Buy the Round */
+.hhv-adv__round p { max-width: 68ch; line-height: 1.55; }
+.hhv-adv__big { font-family: var(--font-display); text-transform: uppercase; font-size: clamp(26px, 3.4vw, 34px); line-height: 1; max-width: 26ch !important; margin: 0 0 14px; }
+
+/* Promise */
+.hhv-adv__promise { background: var(--hhv-teal-deep); border-block: 1px solid var(--hhv-olive); }
+.hhv-adv__promise .hhv-h2 { color: var(--hhv-gold); max-width: 22ch; }
+.hhv-adv__promise p { max-width: 64ch; line-height: 1.55; color: var(--text-on-dark-muted); margin: 0; }
+
+/* FAQ */
+.hhv-adv__q { border-top: 1px solid var(--rule-light); }
+.hhv-adv__q:last-child { border-bottom: 1px solid var(--rule-light); }
+.hhv-adv__q summary { cursor: pointer; padding: 16px 32px 16px 0; font-family: var(--font-label); font-weight: 600; font-size: 20px; text-transform: uppercase; letter-spacing: .04em; list-style: none; position: relative; }
+.hhv-adv__q summary::-webkit-details-marker { display: none; }
+.hhv-adv__q summary::after { content: "+"; position: absolute; right: 4px; top: 12px; font-size: 26px; color: var(--hhv-gold-deep); }
+.hhv-adv__q[open] summary::after { content: "\2212"; }
+.hhv-adv__q p { margin: 0 0 18px; max-width: 64ch; line-height: 1.55; }
+
+/* Final call */
+.hhv-adv__final { padding: clamp(56px, 9vw, 104px) 0; text-align: center; background: var(--vignette), var(--hhv-teal); }
+.hhv-adv__final .hhv-hero { max-width: 18ch; margin: 0 auto 28px; }
+.hhv-adv__final .hhv-adv__actions { justify-content: center; }
+
+/* Contact dialog */
+.hhv-adv__dialog { border: 0; padding: 0; background: transparent; width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); }
+.hhv-adv__dialog::backdrop { background: rgba(19, 37, 41, .8); }
+.hhv-adv__form { position: relative; margin: 0; }
+.hhv-adv__form p { margin: 0 0 12px; }
+.hhv-adv__form-topic { color: var(--hhv-gold-deep); font-family: var(--font-label); text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
+.hhv-adv__close { position: absolute; top: 10px; right: 12px; background: transparent; border: 0; font-size: 32px; line-height: 1; color: var(--hhv-teal); cursor: pointer; }
+.hhv-adv__hp { position: absolute !important; left: -9999px; width: 1px; height: 1px; overflow: hidden; }

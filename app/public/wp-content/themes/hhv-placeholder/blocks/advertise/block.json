@@ -1,0 +1,11 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "hhv/advertise",
+	"title": "Advertise page",
+	"category": "hhv",
+	"icon": "megaphone",
+	"description": "The whole /advertise/ page (copy: ~/hhv/hhv-advertise-page-copy.md v2.1). Contact form: inc/advertise.php.",
+	"supports": { "html": false },
+	"render": "file:./render.php"
+}
