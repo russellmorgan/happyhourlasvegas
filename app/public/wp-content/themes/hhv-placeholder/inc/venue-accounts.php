@@ -77,7 +77,7 @@ function hhv_listing_claimable( $id ) {
 function hhv_claim_cta_html( $id ) {
 	if ( function_exists( 'hhv_featured_can_upgrade' ) && hhv_featured_can_upgrade( $id ) ) { // The owner, logged in (never cached).
 		return sprintf(
-			'<p class="hhv-claim-line">This is your listing. <a href="%s">Get featured</a> to put it at the top of the pages people use to pick a spot.</p>',
+			'<p class="hhv-claim-line">This is your listing. <a href="%s">Get featured</a> to put it at the top of the most relevant location, menu and vibe pages.</p>',
 			esc_url( hhv_featured_upgrade_url( $id ) )
 		);
 	}
