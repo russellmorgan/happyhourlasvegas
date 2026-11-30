@@ -30,19 +30,19 @@ function hhv_advertise_talk_dialog() {
 	ob_start();
 	?>
 	<dialog class="hhv-adv__dialog" id="hhv-talk" aria-labelledby="hhv-talk-title" closedby="any">
-		<form class="hhv-card hhv-adv__form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+		<form class="hhv-card hhv-adv__form" method="post" action="<?php echo esc_url( home_url( '/advertise/' ) ); ?>">
 			<button class="hhv-adv__close" type="button" data-hhv-talk-close aria-label="Close">&times;</button>
 			<h2 class="hhv-display hhv-h2" id="hhv-talk-title">Let's talk</h2>
 			<p class="hhv-adv__form-topic" data-hhv-talk-topic-label></p>
-			<input type="hidden" name="action" value="hhv_talk">
-			<input type="hidden" name="topic" value="" data-hhv-talk-topic>
-			<input type="hidden" name="stamp" value="<?php echo esc_attr( hhv_talk_stamp() ); ?>">
-			<p class="hhv-adv__hp" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label></p>
-			<p><label for="hhv-talk-name">Name</label><input class="hhv-input" id="hhv-talk-name" name="name" required autocomplete="name"></p>
-			<p><label for="hhv-talk-biz">Business</label><input class="hhv-input" id="hhv-talk-biz" name="business" required autocomplete="organization"></p>
-			<p><label for="hhv-talk-email">Email</label><input class="hhv-input" id="hhv-talk-email" name="email" type="email" required autocomplete="email"></p>
-			<p><label for="hhv-talk-phone">Phone</label><input class="hhv-input" id="hhv-talk-phone" name="phone" type="tel" autocomplete="tel"></p>
-			<p><label for="hhv-talk-msg">Message</label><textarea class="hhv-input" id="hhv-talk-msg" name="message" rows="4" required></textarea></p>
+			<input type="hidden" name="hhv_talk" value="1">
+			<input type="hidden" name="hhv_topic" value="" data-hhv-talk-topic>
+			<input type="hidden" name="hhv_stamp" value="<?php echo esc_attr( hhv_talk_stamp() ); ?>">
+			<p class="hhv-adv__hp" aria-hidden="true"><label>Leave this empty <input name="hhv_website" tabindex="-1" autocomplete="off"></label></p>
+			<p><label for="hhv-talk-name">Name</label><input class="hhv-input" id="hhv-talk-name" name="hhv_name" required autocomplete="name"></p>
+			<p><label for="hhv-talk-biz">Business</label><input class="hhv-input" id="hhv-talk-biz" name="hhv_business" required autocomplete="organization"></p>
+			<p><label for="hhv-talk-email">Email</label><input class="hhv-input" id="hhv-talk-email" name="hhv_email" type="email" required autocomplete="email"></p>
+			<p><label for="hhv-talk-phone">Phone</label><input class="hhv-input" id="hhv-talk-phone" name="hhv_phone" type="tel" autocomplete="tel"></p>
+			<p><label for="hhv-talk-msg">Message</label><textarea class="hhv-input" id="hhv-talk-msg" name="hhv_message" rows="4" required></textarea></p>
 			<p><button class="hhv-btn hhv-btn--teal" type="submit">Send</button></p>
 		</form>
 	</dialog>
@@ -52,20 +52,21 @@ function hhv_advertise_talk_dialog() {
 
 /** Form handler (logged in or not). Always ends with a redirect back to the advertise page. */
 function hhv_talk_submit() {
-	$back = wp_get_referer() && false !== strpos( wp_get_referer(), '/advertise' ) ? strtok( wp_get_referer(), '?#' ) : home_url( '/advertise/' );
+	$back = home_url( '/advertise/' );
 	$done = fn( $state ) => wp_safe_redirect( add_query_arg( 'talk', $state, $back ) . '#talk-sent' ) || true;
 
 	$f = array();
+	// Fields are prefixed hhv_: a plain "name" field would be read by WordPress as a page name (404 on /advertise/).
 	foreach ( array( 'name', 'business', 'email', 'phone', 'topic' ) as $k ) {
-		$f[ $k ] = sanitize_text_field( wp_unslash( $_POST[ $k ] ?? '' ) );
+		$f[ $k ] = sanitize_text_field( wp_unslash( $_POST[ 'hhv_' . $k ] ?? '' ) );
 	}
-	$f['message'] = sanitize_textarea_field( wp_unslash( $_POST['message'] ?? '' ) );
+	$f['message'] = sanitize_textarea_field( wp_unslash( $_POST['hhv_message'] ?? '' ) );
 	$f['topic']   = in_array( $f['topic'], array( 'The Group Tab', 'Buy the Round' ), true ) ? $f['topic'] : 'Advertising';
 
 	// Spam checks: honeypot, signed and plausible time stamp, rate limit.
-	list( $t, $sig ) = array_pad( explode( '.', (string) ( $_POST['stamp'] ?? '' ), 2 ), 2, '' );
+	list( $t, $sig ) = array_pad( explode( '.', (string) ( $_POST['hhv_stamp'] ?? '' ), 2 ), 2, '' );
 	$age  = time() - (int) $t;
-	$spam = '' !== trim( (string) ( $_POST['website'] ?? '' ) ) || ! hash_equals( hhv_talk_stamp( (int) $t ), (int) $t . '.' . $sig ) || $age < 3 || $age > 30 * DAY_IN_SECONDS;
+	$spam = '' !== trim( (string) ( $_POST['hhv_website'] ?? '' ) ) || ! hash_equals( hhv_talk_stamp( (int) $t ), (int) $t . '.' . $sig ) || $age < 3 || $age > 30 * DAY_IN_SECONDS;
 	$ip   = substr( hash( 'sha256', ( $_SERVER['HTTP_CF_CONNECTING_IP'] ?? $_SERVER['REMOTE_ADDR'] ?? '' ) . wp_salt() ), 0, 16 );
 	$hits = (int) get_transient( 'hhv_talk_' . $ip );
 	if ( $spam || $hits >= 5 ) {
@@ -102,5 +103,9 @@ function hhv_talk_submit() {
 	$done( 'sent' );
 	exit;
 }
-add_action( 'admin_post_nopriv_hhv_talk', 'hhv_talk_submit' );
-add_action( 'admin_post_hhv_talk', 'hhv_talk_submit' );
+// Posted to /advertise/ itself (not wp-admin/admin-post.php: GeoDirectory sends logged-in venue accounts away from wp-admin).
+add_action( 'template_redirect', function () {
+	if ( 'POST' === ( $_SERVER['REQUEST_METHOD'] ?? '' ) && ! empty( $_POST['hhv_talk'] ) ) {
+		hhv_talk_submit();
+	}
+}, 1 );

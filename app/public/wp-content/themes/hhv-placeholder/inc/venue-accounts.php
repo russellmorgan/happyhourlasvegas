@@ -119,7 +119,23 @@ function hhv_package_price_line( $p ) {
 function hhv_package_perks( $p ) {
 	return GeoDir_Pricing_Package::is_free( $p )
 		? 'Your listing, verified by you. Send us new times, menus and photos. We review every change before it goes live.'
-		: 'Everything in Free, plus the gold Featured tag, a Featured card on other listing pages, picks on 3 pages of your choice and a content studio visit.';
+		: 'Everything in Free, plus the gold Featured tag, a Featured card on other listing pages, picks on 3 pages chosen for you and a content studio visit.';
+}
+
+/** Published listings whose NAME contains every word typed (not addresses or descriptions), best matches first. */
+function hhv_claim_search( $q ) {
+	global $wpdb;
+	$words = array_slice( array_filter( preg_split( '/\s+/', strtolower( trim( $q ) ) ), fn( $w ) => strlen( $w ) > 1 ), 0, 6 );
+	if ( ! $words ) {
+		return array();
+	}
+	$where = implode( ' AND ', array_fill( 0, count( $words ), 'post_title LIKE %s' ) );
+	$args  = array_map( fn( $w ) => '%' . $wpdb->esc_like( $w ) . '%', $words );
+	$ids   = $wpdb->get_col( $wpdb->prepare(
+		"SELECT ID FROM {$wpdb->posts} WHERE post_type = 'gd_place' AND post_status = 'publish' AND ( ( {$where} ) OR REPLACE( REPLACE( REPLACE( REPLACE( REPLACE( post_title, ' ', '' ), '\\'', '' ), '’', '' ), '&#8217;', '' ), '&#039;', '' ) LIKE %s ) ORDER BY ( post_title LIKE %s ) DESC, post_title ASC LIMIT 12",
+		array_merge( $args, array( '%' . $wpdb->esc_like( preg_replace( "/[\\s'’]+/u", '', strtolower( trim( $q ) ) ) ) . '%', $wpdb->esc_like( strtolower( trim( $q ) ) ) . '%' ) ) // "topgolf" also finds "Top Golf".
+	) );
+	return array_map( 'get_post', $ids );
 }
 
 /** Handles the claim form POST before any output, so a paid plan can go straight to checkout. */
@@ -193,7 +209,7 @@ add_shortcode( 'hhv_claim', function () {
 			</form>
 			<?php
 			if ( '' !== $q ) {
-				$found = get_posts( array( 'post_type' => 'gd_place', 'post_status' => 'publish', 's' => $q, 'posts_per_page' => 12, 'orderby' => 'relevance' ) );
+				$found = hhv_claim_search( $q );
 				if ( $found ) {
 					echo '<ul class="hhv-claim__results">';
 					foreach ( $found as $f ) {
@@ -338,7 +354,7 @@ function hhv_venue_account_panel() {
 					</li>
 				<?php endforeach; ?>
 			</ul>
-			<p class="hhv-venue-panel__help">New times, menu or photos? <a href="<?php echo esc_url( home_url( '/contact-happy-hour-vegas/' ) ); ?>">Send us your update</a>. We check every change before it goes live.</p>
+			<?php echo hhv_change_request_form( $own ); // Escaped there. ?>
 		<?php endif; ?>
 		<?php if ( $pending ) : ?>
 			<h3 class="hhv-label">Waiting for review</h3>
@@ -385,3 +401,176 @@ add_filter( 'body_class', function ( $classes ) {
 	}
 	return $classes;
 } );
+
+/* ---------- Venues can't edit listings themselves: "Request a change" instead ---------- */
+
+/**
+ * GeoDirectory front-end actions that change a listing. Venue accounts are refused, so nothing a venue does can save
+ * straight to a live listing (also when the add/edit listing page is published one day). Editors are not affected.
+ */
+function hhv_venue_blocked_gd_actions() {
+	return array( 'save_post', 'auto_save_post', 'post_attachment_upload', 'delete_revision', 'user_delete_post', 'post_author_action' );
+}
+function hhv_venue_block_gd_action( $action ) {
+	if ( is_user_logged_in() && hhv_is_venue_user() && in_array( $action, hhv_venue_blocked_gd_actions(), true ) ) {
+		wp_send_json_error( array( 'message' => 'Listing changes go through "Request a change" in your venue account. We check every change before it goes live.' ), 403 );
+	}
+}
+add_action( 'admin_init', function () { // admin-ajax.php?action=geodir_save_post etc. (runs before the plugins' handlers).
+	if ( wp_doing_ajax() && isset( $_REQUEST['action'] ) && 0 === strpos( (string) $_REQUEST['action'], 'geodir_' ) ) {
+		hhv_venue_block_gd_action( substr( sanitize_key( $_REQUEST['action'] ), 7 ) );
+	}
+}, 0 );
+add_action( 'init', function () { // GeoDirectory's own front-end endpoint (?gd-ajax=save_post).
+	if ( ! empty( $_GET['gd-ajax'] ) ) {
+		hhv_venue_block_gd_action( sanitize_key( wp_unslash( $_GET['gd-ajax'] ) ) );
+	}
+}, 0 );
+add_filter( 'geodir_validate_ajax_save_post_data', function ( $valid ) { // Belt and braces, inside GeoDirectory's own save.
+	return is_user_logged_in() && hhv_is_venue_user() ? new WP_Error( 'hhv_venue_no_edit', 'Listing changes go through "Request a change" in your venue account.' ) : $valid;
+}, 1 );
+
+/** "Request a change" form for the account page: pick one of your published listings, say what changed, send. */
+function hhv_change_request_form( $own ) {
+	$own = array_filter( (array) $own, fn( $p ) => 'publish' === $p->post_status );
+	if ( ! $own ) {
+		return '';
+	}
+	$state = isset( $_GET['change'] ) ? sanitize_key( $_GET['change'] ) : '';
+	ob_start();
+	?>
+	<div class="hhv-change" id="request-a-change">
+		<h3 class="hhv-label">Request a change</h3>
+		<?php if ( 'sent' === $state ) : ?>
+			<p class="hhv-change__ok" role="status"><strong>Thanks! We got your update.</strong> We check every change before it goes live, usually within two business days.</p>
+		<?php elseif ( 'error' === $state ) : ?>
+			<p class="hhv-claim__error" role="alert">Please pick a listing and tell us what changed.</p>
+		<?php elseif ( 'limit' === $state ) : ?>
+			<p class="hhv-claim__error" role="alert">That's a lot of updates for one day. Please send the rest tomorrow, or use our contact page.</p>
+		<?php endif; ?>
+		<form method="post" action="<?php echo esc_url( hhv_account_url() ); ?>">
+			<input type="hidden" name="hhv_change" value="1">
+			<?php wp_nonce_field( 'hhv_change', '_hhv_change_nonce' ); ?>
+			<?php if ( 1 === count( $own ) ) : $one = reset( $own ); ?>
+				<input type="hidden" name="listing" value="<?php echo (int) $one->ID; ?>">
+			<?php else : ?>
+				<p><label for="hhv-change-listing">Listing</label>
+					<select class="hhv-input" id="hhv-change-listing" name="listing" required>
+						<option value="">Choose a listing</option>
+						<?php foreach ( $own as $p ) : ?><option value="<?php echo (int) $p->ID; ?>"><?php echo esc_html( get_the_title( $p ) ); ?></option><?php endforeach; ?>
+					</select></p>
+			<?php endif; ?>
+			<p><label for="hhv-change-what">What changed?</label>
+				<textarea class="hhv-input" id="hhv-change-what" name="what" rows="4" required placeholder="New days and times, menu prices, a new phone number, a link to new photos..."></textarea></p>
+			<p><button class="hhv-btn hhv-btn--teal" type="submit">Send</button></p>
+		</form>
+	</div>
+	<?php
+	return ob_get_clean();
+}
+
+/**
+ * Saves a change request on the listing (private meta `hhv_change_requests`) + the site log, and emails the editor.
+ * Posted to the account page itself (not wp-admin/admin-post.php: GeoDirectory sends subscribers away from wp-admin).
+ */
+add_action( 'template_redirect', function () {
+	if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) || empty( $_POST['hhv_change'] ) || ! is_user_logged_in() ) {
+		return;
+	}
+	$back = hhv_account_url();
+	$done = function ( $state ) use ( $back ) {
+		wp_safe_redirect( add_query_arg( 'change', $state, $back ) . '#request-a-change' );
+		exit;
+	};
+	if ( ! wp_verify_nonce( $_POST['_hhv_change_nonce'] ?? '', 'hhv_change' ) ) {
+		$done( 'error' );
+	}
+	$user    = wp_get_current_user();
+	$listing = absint( $_POST['listing'] ?? 0 );
+	$what    = trim( sanitize_textarea_field( wp_unslash( $_POST['what'] ?? '' ) ) );
+	if ( ! $listing || 'gd_place' !== get_post_type( $listing ) || (int) get_post_field( 'post_author', $listing ) !== (int) $user->ID || '' === $what ) {
+		$done( 'error' );
+	}
+	$key  = 'hhv_change_n_' . $user->ID;
+	$hits = (int) get_transient( $key );
+	if ( $hits >= 10 ) {
+		$done( 'limit' );
+	}
+	set_transient( $key, $hits + 1, DAY_IN_SECONDS );
+
+	$entry = array( 'when' => current_time( 'mysql' ), 'user' => $user->ID, 'what' => mb_substr( $what, 0, 4000 ), 'status' => 'new' );
+	$list  = (array) get_post_meta( $listing, 'hhv_change_requests', true );
+	$list[] = $entry;
+	update_post_meta( $listing, 'hhv_change_requests', array_slice( array_values( array_filter( $list ) ), -30 ) );
+	$log   = (array) get_option( 'hhv_change_log', array() );
+	$log[] = $entry + array( 'listing' => $listing );
+	update_option( 'hhv_change_log', array_slice( $log, -100 ), false );
+
+	$to = function_exists( 'hhv_editor_emails' ) ? hhv_editor_emails() : array();
+	if ( $to ) {
+		$name = html_entity_decode( get_the_title( $listing ), ENT_QUOTES );
+		wp_mail( $to, '[Happy Hour Vegas] Change request: ' . $name, implode( "\n", array(
+			'Listing: ' . $name,
+			'Page: ' . get_permalink( $listing ),
+			'Edit: ' . admin_url( 'post.php?post=' . $listing . '&action=edit' ) . ' (see "Change requests" box)',
+			'From: ' . $user->display_name . ' (' . $user->user_email . ')',
+			'',
+			'What changed:',
+			$what,
+			'',
+			'Reply to this email to answer them directly. Nothing changes on the listing until you edit it.',
+		) ), array( 'Reply-To: ' . str_replace( array( "\r", "\n", '<', '>', ',' ), '', $user->display_name ) . ' <' . $user->user_email . '>' ) );
+	}
+	$done( 'sent' );
+} );
+
+/** "Change requests" box on the listing edit screen (newest first). */
+add_action( 'add_meta_boxes_gd_place', function ( $post ) {
+	if ( ! get_post_meta( $post->ID, 'hhv_change_requests', true ) ) {
+		return;
+	}
+	add_meta_box( 'hhv-change-requests', 'Change requests from the venue', function ( $post ) {
+		foreach ( array_reverse( (array) get_post_meta( $post->ID, 'hhv_change_requests', true ) ) as $r ) {
+			$u = get_userdata( (int) ( $r['user'] ?? 0 ) );
+			printf( '<p style="margin:0 0 4px"><strong>%s</strong> by %s</p><p style="white-space:pre-wrap;margin:0 0 12px;padding-bottom:10px;border-bottom:1px solid #ddd">%s</p>',
+				esc_html( mysql2date( 'M j, Y g:i a', $r['when'] ?? '' ) ), esc_html( $u ? $u->display_name . ' (' . $u->user_email . ')' : 'unknown' ), esc_html( $r['what'] ?? '' ) );
+		}
+		echo '<p class="description">Requests never change the listing by themselves. Make the edits you approve, then Update.</p>';
+	}, 'gd_place', 'normal', 'high' );
+} );
+
+/* ---------- Venue pages: plain titles, kept out of Google ---------- */
+
+add_filter( 'rank_math/frontend/title', function ( $title ) {
+	return hhv_is_venue_page() ? wp_strip_all_tags( get_the_title( get_queried_object_id() ) ) . ' | Happy Hour Vegas' : $title;
+}, 20 );
+add_filter( 'rank_math/frontend/robots', function ( $robots ) {
+	if ( hhv_is_venue_page() ) {
+		$robots['index'] = 'noindex';
+	}
+	return $robots;
+}, 20 );
+
+/**
+ * Venue pages are never cached (they hold per-visitor forms, security tokens and account details): no-cache headers,
+ * plus "cf-edge-cache: no-cache", which the Cloudflare WordPress plugin / APO reads. The Cloudflare Cache Rules for the
+ * same addresses (WHERE-WE-LEFT-OFF.md, cash register go-live) are a second layer.
+ */
+add_action( 'template_redirect', function () {
+	if ( hhv_is_venue_page() && ! headers_sent() ) {
+		nocache_headers();
+		header( 'cf-edge-cache: no-cache' );
+	}
+}, 0 );
+
+/* GetPaid invoices are public pages (wpi_invoice) but must never be indexed or listed in the sitemap. */
+add_filter( 'rank_math/frontend/robots', function ( $robots ) {
+	if ( is_singular( array( 'wpi_invoice', 'wpi_quote' ) ) ) {
+		$robots['index']  = 'noindex';
+		$robots['follow'] = 'nofollow';
+	}
+	return $robots;
+}, 20 );
+add_filter( 'rank_math/sitemap/exclude_post_type', function ( $exclude, $type ) {
+	return in_array( $type, array( 'wpi_invoice', 'wpi_quote', 'wpi_item', 'wpi_payment_form' ), true ) ? true : $exclude;
+}, 10, 2 );

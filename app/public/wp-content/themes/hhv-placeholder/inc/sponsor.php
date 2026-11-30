@@ -290,3 +290,41 @@ add_action( 'geodir_pricing_post_expired', function ( $gd_post ) {
 		hhv_sponsor_end( $id, 'package expired' );
 	}
 }, 20 );
+
+/**
+ * Cancelled during the prepaid months: Featured Happy Hour's first 3 months are paid up front but run as a GetPaid
+ * "trial", and Pricing Manager ends a package at once when a trialling subscription is cancelled (it assumes an unpaid
+ * free trial). Found in the Stripe test 2026-11-29. For a trial whose first invoice was actually paid, Pricing Manager is
+ * told it was a normal active cancel instead, so the package and placements run to the end of the paid period.
+ */
+function hhv_subscription_trial_was_paid( $subscription ) {
+	$parent = $subscription && method_exists( $subscription, 'get_parent_invoice' ) ? $subscription->get_parent_invoice() : null;
+	return $parent && $parent->exists() && $parent->is_paid() && (float) $parent->get_total() > 0;
+}
+add_action( 'init', function () {
+	global $geodir_pricing_manager;
+	$cart = $geodir_pricing_manager->cart ?? null;
+	if ( ! $cart instanceof GeoDir_Pricing_Cart_GetPaid || ! remove_action( 'getpaid_subscription_cancelled', array( $cart, 'handle_subscription_cancelled' ), 10 ) ) {
+		return;
+	}
+	add_action( 'getpaid_subscription_cancelled', function ( $subscription, $transition = array() ) use ( $cart ) {
+		if ( 'trialling' === ( $transition['from'] ?? '' ) && hhv_subscription_trial_was_paid( $subscription ) ) {
+			$transition['from'] = 'active'; // Paid up front: run to the end of the paid period, like any cancel.
+			if ( $subscription->get_parent_invoice() ) {
+				$subscription->get_parent_invoice()->add_note( 'Cancelled during the prepaid months: the listing keeps its package until ' . $subscription->get_expiration() . ' (Happy Hour Vegas theme).', false, false, true );
+			}
+		}
+		$cart->handle_subscription_cancelled( $subscription, $transition );
+	}, 10, 2 );
+}, 20 );
+
+/**
+ * GetPaid Stripe add-on bug (found 2026-11-29): when Stripe's webhook reports the first payment, the add-on starts the
+ * subscription and then calls wpinv_send_to_success_page(), the browser's "go to your receipt" step. In a webhook call
+ * that answers Stripe with a 302 redirect, which Stripe counts as a failed delivery (it retries, emails about failures and
+ * can switch the webhook off). The work is already done at that point, so in webhook calls only the redirect is cancelled
+ * and Stripe gets a plain 200. Browser checkouts are not affected.
+ */
+add_filter( 'wp_redirect', function ( $location ) {
+	return isset( $_GET['wpi-listener'] ) && 'IPN' === $_GET['wpi-listener'] && 'stripe' === ( $_GET['wpi-gateway'] ?? '' ) ? false : $location;
+}, 99 );
