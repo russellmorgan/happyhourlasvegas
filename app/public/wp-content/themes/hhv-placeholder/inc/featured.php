@@ -1,6 +1,6 @@
 <?php
 /**
- * Featured Happy Hour, model of 2026-11-30 (Andrew): $500 a month, month to month, cancel any time.
+ * Featured Happy Hour, model of 2026-11-30 (Andrew): $500 per month, month to month, cancel any time.
  * - Billing days: the 1st and the 15th, always the NEXT one (Las Vegas time = the site time zone):
  *   buy on the 1st or 15th -> the paid month starts today; 2nd to 14th -> the 15th; 16th to end of month -> the next 1st.
  * - The card is charged $500 on the purchase day (a one-time GetPaid fee "First paid month: [start] to [end]"); the package
