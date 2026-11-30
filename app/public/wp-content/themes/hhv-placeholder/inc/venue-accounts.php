@@ -105,7 +105,7 @@ function hhv_claim_packages( $listing ) {
 	return $out;
 }
 
-/** One line per plan, e.g. "$500 a month, cancel any time" / "Free". */
+/** One line per plan, e.g. "$500 per month" / "Free". */
 function hhv_package_price_line( $p ) {
 	if ( GeoDir_Pricing_Package::is_free( $p ) ) {
 		return 'Free';
@@ -113,7 +113,7 @@ function hhv_package_price_line( $p ) {
 	$first = (float) geodir_pricing_get_meta( $p->id, 'hhv_first_payment', true );
 	$money = fn( $n ) => '$' . number_format( (float) $n, fmod( (float) $n, 1 ) ? 2 : 0 );
 	if ( $first > 0 && abs( $first - (float) $p->amount ) < 0.01 && ! empty( $p->recurring ) ) {
-		return $money( $p->amount ) . ' a month, cancel any time'; // Featured model (inc/featured.php).
+		return $money( $p->amount ) . ' per month'; // Featured model (inc/featured.php); "cancel any time" is in the closing line.
 	}
 	$unit  = array( 'D' => 'day', 'W' => 'week', 'M' => 'month', 'Y' => 'year' )[ $p->time_unit ] ?? 'month';
 	$every = (int) $p->time_interval > 1 ? (int) $p->time_interval . ' ' . $unit . 's' : $unit;
@@ -128,7 +128,12 @@ function hhv_package_price_line( $p ) {
 function hhv_package_perks( $p ) {
 	return GeoDir_Pricing_Package::is_free( $p )
 		? 'Your listing, verified by you. Send us new times, menus and photos. We review every change before it goes live.'
-		: 'Everything in Free, plus the gold Featured tag, a Featured card on other listing pages, picks on 3 pages chosen for you and a content studio visit.';
+		: 'Be the headliner. We come to your happy hour, capture the experience and put it at the top of the most relevant location, menu and vibe pages. Plus, we share your story across our newsletter and publisher network to reach thousands of guests planning their next happy hour.';
+}
+
+/** Closing line under a paid plan card ('' for Free). */
+function hhv_package_closing( $p ) {
+	return GeoDir_Pricing_Package::is_free( $p ) ? '' : 'Month to month, cancel any time. Buy today, go live today.';
 }
 
 /** Published listings whose NAME contains every word typed (not addresses or descriptions), best matches first. */
@@ -292,9 +297,10 @@ add_shortcode( 'hhv_claim', function () {
 						<?php foreach ( $plans as $pid => $p ) : ?>
 							<label class="hhv-plan<?php echo GeoDir_Pricing_Package::is_free( $p ) ? '' : ' hhv-plan--featured'; ?>">
 								<input type="radio" name="gd_claim_user_package" value="<?php echo (int) $pid; ?>" <?php checked( $pid, $pick ); ?>>
-								<span class="hhv-plan__name hhv-display"><?php echo esc_html( GeoDir_Pricing_Package::is_free( $p ) ? 'Free listing' : $p->name ); ?></span>
+								<span class="hhv-plan__name hhv-display"><?php echo esc_html( GeoDir_Pricing_Package::is_free( $p ) ? 'Claim your listing' : $p->name ); ?></span>
 								<span class="hhv-plan__price hhv-label"><?php echo esc_html( hhv_package_price_line( $p ) ); ?></span>
 								<span class="hhv-plan__perks"><?php echo esc_html( hhv_package_perks( $p ) ); ?></span>
+								<?php if ( hhv_package_closing( $p ) ) : ?><span class="hhv-plan__close"><?php echo esc_html( hhv_package_closing( $p ) ); ?></span><?php endif; ?>
 							</label>
 						<?php endforeach; ?>
 					</fieldset>

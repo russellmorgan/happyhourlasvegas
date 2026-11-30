@@ -104,7 +104,7 @@ geodir_update_option( 'pm_cart', 'invoicing' );
 $free = (int) geodir_pricing_default_package_id( 'gd_place' );
 $fid  = GeoDir_Pricing_Package::insert_package( array(
 	'post_type' => 'gd_place', 'name' => 'Featured Happy Hour', 'title' => 'Featured Happy Hour',
-	'description' => '$500 a month. Month to month, cancel any time. Billed on the 1st or the 15th.',
+	'description' => '$500 per month. Month to month, cancel any time. Billed on the 1st or the 15th.',
 	'amount' => '500', 'time_interval' => 1, 'time_unit' => 'M', 'recurring' => 1, 'recurring_limit' => 0,
 	'trial' => 1, 'trial_amount' => '0', 'trial_interval' => 1, 'trial_unit' => 'M',
 	'downgrade_pkg' => $free, 'is_default' => 0, 'display_order' => 2, 'post_status' => 'publish', 'status' => 1, 'exclude_field' => array( 'claimed' ),
@@ -169,7 +169,7 @@ $expect( ! geodir_pricing_is_featured( $fid ), 'GeoDirectory "featured" would sw
 $expect( "$free,$fid" === (string) geodir_pricing_get_meta( $free, 'claim_packages', true ), 'Free claim plans' );
 $item = new WPInv_Item( (int) geodir_pricing_get_meta( $fid, 'invoicing_product_id', true ) );
 $expect( $item->exists() && 500 == $item->get_price() && $item->is_recurring() && $item->has_free_trial() && 1 == $item->get_trial_interval(), 'GetPaid Featured item' );
-$expect( '$500 a month, cancel any time' === hhv_package_price_line( $p ), 'claim page plan line' );
+$expect( '$500 per month' === hhv_package_price_line( $p ), 'claim page plan line' );
 $expect( function_exists( 'hhv_featured_dates' ) && has_filter( 'getpaid_stripe_subscription_data' ), 'theme sets Stripe renewal day (inc/featured.php)' );
 $expect( 'Active' === getpaid_get_subscription_status_label( 'trialling' ), 'subscription status label' );
 $expect( hhv_advertise_featured_package() === (int) $fid, 'Advertise "Get featured" package lookup' );
