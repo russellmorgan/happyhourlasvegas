@@ -128,7 +128,7 @@ function hhv_package_price_line( $p ) {
 function hhv_package_perks( $p ) {
 	return GeoDir_Pricing_Package::is_free( $p )
 		? 'Your listing, verified by you. Send us new times, menus and photos. We review every change before it goes live.'
-		: 'Be the headliner. We come to your happy hour, capture the experience and put it at the top of the most relevant location, menu and vibe pages. Plus, we share your story across our newsletter and publisher network to reach thousands of guests planning their next happy hour.';
+		: 'Be the headliner. We come to your happy hour to capture the experience and publish it at the top of the most relevant location, menu and vibe pages for maximum visibility. Plus, we amplify your story across our newsletter and publisher network to reach thousands of guests planning their next happy hour.';
 }
 
 /** Closing line under a paid plan card ('' for Free). */

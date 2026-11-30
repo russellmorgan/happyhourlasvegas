@@ -149,6 +149,46 @@ add_action( 'add_meta_boxes_gd_place', function () {
 	}, 'gd_place', 'side', 'low' );
 } );
 
+/**
+ * Type of an outside link by its address: instagram | reservations | directions | phone | '' (unknown).
+ * The booking site list matches assets/js/track.js (RESERVE).
+ */
+function hhv_stats_link_type( $url ) {
+	$u = strtolower( trim( (string) $url ) );
+	if ( 0 === strpos( $u, 'tel:' ) ) {
+		return 'phone';
+	}
+	if ( preg_match( '#^https?://([a-z0-9-]+\.)?(instagram\.com|instagr\.am)(/|$)#', $u ) ) {
+		return 'instagram';
+	}
+	if ( preg_match( '#^https?://([a-z0-9-]+\.)*(opentable\.com|resy\.com|sevenrooms\.com|exploretock\.com|tock\.com|toasttab\.com|tablein\.com|bookatable\.com|wisely\.io|yelp\.com/reservations)#', $u ) ) {
+		return 'reservations';
+	}
+	if ( preg_match( '#^https?://(www\.)?(google\.[a-z.]+/maps|maps\.google\.|goo\.gl/maps|maps\.app\.goo\.gl|maps\.apple\.com)#', $u ) ) {
+		return 'directions';
+	}
+	return '';
+}
+
+/** Labels Instagram / booking / map / phone links inside a listing's own text with data-hhv-link (counted by type). */
+function hhv_stats_label_links( $html ) {
+	if ( false === stripos( $html, '<a ' ) ) {
+		return $html;
+	}
+	return preg_replace_callback( '#<a\s([^>]*?)href=(["\'])([^"\']+)\2([^>]*)>#i', function ( $m ) {
+		if ( false !== stripos( $m[0], 'data-hhv-link' ) || ! ( $type = hhv_stats_link_type( html_entity_decode( $m[3] ) ) ) ) {
+			return $m[0];
+		}
+		return '<a ' . $m[1] . 'href=' . $m[2] . $m[3] . $m[2] . $m[4] . ' data-hhv-link="' . esc_attr( $type ) . '">';
+	}, $html );
+}
+add_filter( 'the_content', function ( $content ) {
+	return is_singular( 'gd_place' ) && in_the_loop() ? hhv_stats_label_links( $content ) : $content;
+}, 20 );
+add_filter( 'render_block', function ( $html, $block ) { // Listing blocks print the description and menu text themselves.
+	return is_singular( 'gd_place' ) && 0 === strpos( (string) ( $block['blockName'] ?? '' ), 'hhv/venue-' ) ? hhv_stats_label_links( $html ) : $html;
+}, 20, 2 );
+
 /** Tells track.js where to send (the script itself is enqueued with every theme script, assets/js/*). */
 add_action( 'wp_enqueue_scripts', function () {
 	wp_add_inline_script( 'hhv-track', 'window.hhvTrack = ' . wp_json_encode( array( 'url' => esc_url_raw( rest_url( 'hhv/v1/t' ) ) ) ) . ';', 'before' );

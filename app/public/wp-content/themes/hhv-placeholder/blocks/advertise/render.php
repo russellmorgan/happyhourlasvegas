@@ -40,7 +40,7 @@ $sent     = isset( $_GET['talk'] ) ? sanitize_key( $_GET['talk'] ) : '';
 				<article class="hhv-adv__card hhv-adv__card--featured">
 					<span class="hhv-adv__tag hhv-label">Featured</span>
 					<h3 class="hhv-display">Featured Happy Hour. $500 per month.</h3>
-					<p>Be the headliner. We come to you, shoot your happy hour, and put it at the top of the pages people use to pick a spot, then send it across our newsletter and publisher network.</p>
+					<p>Be the headliner. We come to your happy hour to capture the experience and publish it at the top of the most relevant location, menu and vibe pages for maximum visibility. Plus, we amplify your story across our newsletter and publisher network to reach thousands of guests planning their next happy hour.</p>
 					<p>Month to month, cancel any time. Buy today, go live today.</p>
 					<p class="hhv-adv__card-cta"><?php echo $btn( 'Get featured', $featured ); // phpcs:ignore WordPress.Security.EscapeOutput ?></p>
 				</article>

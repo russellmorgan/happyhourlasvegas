@@ -41,6 +41,9 @@
 		} );
 	}
 
+	// Booking sites (same list as inc/tracking.php hhv_stats_link_type()).
+	var RESERVE = /^https?:\/\/([a-z0-9-]+\.)*(opentable\.com|resy\.com|sevenrooms\.com|exploretock\.com|tock\.com|toasttab\.com|tablein\.com|bookatable\.com|wisely\.io|yelp\.com\/reservations)/;
+
 	// What kind of outside link is this?
 	var linkType = function ( a ) {
 		var t = a.getAttribute( 'data-hhv-link' );
@@ -51,13 +54,13 @@
 		if ( href.indexOf( 'tel:' ) === 0 ) {
 			return 'phone';
 		}
-		if ( /instagram\.com/.test( href ) ) {
+		if ( /^https?:\/\/([a-z0-9-]+\.)?(instagram\.com|instagr\.am)(\/|$)/.test( href ) ) {
 			return 'instagram';
 		}
 		if ( /(google\.[a-z.]+\/maps|maps\.google|goo\.gl\/maps|maps\.app\.goo\.gl|maps\.apple\.com)/.test( href ) ) {
 			return 'directions';
 		}
-		if ( /(opentable|resy\.com|sevenrooms|exploretock|tock\.com|yelp\.com\/reservations|tablein|toasttab)/.test( href ) || /reserv/i.test( a.textContent ) ) {
+		if ( RESERVE.test( href ) || /\breserv|\bbook a table\b/i.test( a.textContent ) ) {
 			return 'reservations';
 		}
 		if ( a.host && a.host !== location.host ) {
@@ -79,6 +82,9 @@
 		}
 		if ( ! listing ) {
 			return; // Outside links only count on a listing page.
+		}
+		if ( ! a.closest( 'main' ) || a.closest( 'header, footer, nav' ) ) {
+			return; // Only the listing's own links: never the site's header / footer (our own Instagram, Facebook, YouTube).
 		}
 		var type = linkType( a );
 		if ( type ) {
