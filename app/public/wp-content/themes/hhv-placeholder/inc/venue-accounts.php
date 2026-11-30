@@ -75,6 +75,12 @@ function hhv_listing_claimable( $id ) {
 
 /** Small "Own this spot?" box under the listing hero (blocks/venue-hero). '' when the listing is already claimed. */
 function hhv_claim_cta_html( $id ) {
+	if ( function_exists( 'hhv_featured_can_upgrade' ) && hhv_featured_can_upgrade( $id ) ) { // The owner, logged in (never cached).
+		return sprintf(
+			'<div class="hhv-claim-cta"><p><strong>This is your listing.</strong> Put it at the top of the pages people use to pick a spot.</p><a class="hhv-btn" href="%s">Get featured</a></div>',
+			esc_url( hhv_featured_upgrade_url( $id ) )
+		);
+	}
 	if ( ! hhv_listing_claimable( $id ) || get_post_meta( $id, 'hhv_paid', true ) ) {
 		return ''; // Paid placements are already our clients: no claim prompt on their page.
 	}
@@ -99,13 +105,16 @@ function hhv_claim_packages( $listing ) {
 	return $out;
 }
 
-/** One line per plan, e.g. "$1,500 for the first 3 months, then $500 a month" / "Free". */
+/** One line per plan, e.g. "$500 a month, cancel any time" / "Free". */
 function hhv_package_price_line( $p ) {
 	if ( GeoDir_Pricing_Package::is_free( $p ) ) {
 		return 'Free';
 	}
 	$first = (float) geodir_pricing_get_meta( $p->id, 'hhv_first_payment', true );
 	$money = fn( $n ) => '$' . number_format( (float) $n, fmod( (float) $n, 1 ) ? 2 : 0 );
+	if ( $first > 0 && abs( $first - (float) $p->amount ) < 0.01 && ! empty( $p->recurring ) ) {
+		return $money( $p->amount ) . ' a month, cancel any time'; // Featured model (inc/featured.php).
+	}
 	$unit  = array( 'D' => 'day', 'W' => 'week', 'M' => 'month', 'Y' => 'year' )[ $p->time_unit ] ?? 'month';
 	$every = (int) $p->time_interval > 1 ? (int) $p->time_interval . ' ' . $unit . 's' : $unit;
 	if ( $first > 0 && ! empty( $p->trial ) && (int) $p->trial_interval > 0 ) {
@@ -169,6 +178,7 @@ add_action( 'template_redirect', function () {
 			$fail( 'Please add ' . $label . '.' );
 		}
 	}
+	$GLOBALS['hhv_go_live_today'] = function_exists( 'hhv_go_live_today_requested' ) && hhv_package_is_featured_model( $req['gd_claim_user_package'] ) && hhv_go_live_today_requested( $listing );
 	$claim_id = GeoDir_Claim_Form::handle_claim_submit( $req );
 	if ( is_wp_error( $claim_id ) || ! $claim_id ) {
 		$fail( is_wp_error( $claim_id ) ? wp_strip_all_tags( $claim_id->get_error_message() ) : 'Something went wrong. Please try again.' );
@@ -178,6 +188,9 @@ add_action( 'template_redirect', function () {
 	$payment = ! empty( $claim->payment_id ) && class_exists( 'GeoDir_Pricing_Post_Package' ) ? GeoDir_Pricing_Post_Package::get_item( (int) $claim->payment_id ) : null;
 	$invoice = $payment && ! empty( $payment->invoice_id ) ? wpinv_get_invoice( (int) $payment->invoice_id ) : null;
 	if ( $invoice && $invoice->exists() && $invoice->needs_payment() ) {
+		if ( ! empty( $GLOBALS['hhv_go_live_today'] ) ) {
+			hhv_featured_mark_go_live( $invoice->get_id() );
+		}
 		wp_safe_redirect( $invoice->get_checkout_payment_url() );
 		exit;
 	}
@@ -194,6 +207,20 @@ add_shortcode( 'hhv_claim', function () {
 	$package = absint( $_GET['package'] ?? 0 );
 	ob_start();
 	echo '<div class="hhv-claim" id="claim">';
+	$upgrade = absint( $_GET['upgrade'] ?? 0 );
+	if ( $upgrade && function_exists( 'hhv_featured_can_upgrade' ) ) { // Upgrade checkout for a listing the venue already owns (inc/featured.php).
+		printf( '<p class="hhv-claim__for"><span class="hhv-label">Featuring</span> <a href="%s">%s</a></p>', esc_url( get_permalink( $upgrade ) ), esc_html( get_the_title( $upgrade ) ) );
+		if ( ! is_user_logged_in() ) {
+			$here = add_query_arg( 'upgrade', $upgrade, hhv_claim_url() ) . '#claim';
+			printf( '<div class="hhv-card"><p>Please log in to your venue account first.</p><p class="hhv-claim__actions"><a class="hhv-btn" href="%s">Log in</a></p></div>', esc_url( hhv_uwp_url( 'login', $here ) ) );
+		} elseif ( hhv_featured_can_upgrade( $upgrade ) ) {
+			echo hhv_featured_upgrade_form( $upgrade ); // Escaped there.
+		} else {
+			echo '<div class="hhv-card"><p>This listing is already Featured, or it isn\'t on your account. <a href="' . esc_url( hhv_account_url() ) . '">Go to your account</a>.</p></div>';
+		}
+		echo '</div>';
+		return ob_get_clean();
+	}
 
 	if ( ! $listing || 'gd_place' !== get_post_type( $listing ) || 'publish' !== get_post_status( $listing ) ) {
 		// Step 1: find the listing.
@@ -272,6 +299,7 @@ add_shortcode( 'hhv_claim', function () {
 						<?php endforeach; ?>
 					</fieldset>
 				<?php endif; ?>
+				<?php echo function_exists( 'hhv_go_live_today_html' ) ? hhv_go_live_today_html( $listing ) : ''; // Escaped there; only used with Featured. ?>
 				<p class="hhv-claim__actions"><button class="hhv-btn" type="submit">Send my claim</button></p>
 				<p class="hhv-claim__help">Free claims are checked by hand. Featured Happy Hour goes to checkout next; your claim is approved as soon as it's paid. Not you? <a href="<?php echo esc_url( wp_logout_url( hhv_claim_url( $listing ) ) ); ?>">Log out</a>.</p>
 			</form>
@@ -350,7 +378,7 @@ function hhv_venue_account_panel() {
 					<li>
 						<span><a href="<?php echo esc_url( get_permalink( $p ) ); ?>"><strong><?php echo esc_html( get_the_title( $p ) ); ?></strong></a>
 							<small class="hhv-label"><?php echo esc_html( $paid ? 'Featured Happy Hour' . ( $d ? ', paid through ' . $d->format( 'F j, Y' ) : '' ) : ( $pack && ! GeoDir_Pricing_Package::is_free( $pack ) ? $pack->name : 'Free listing' ) ); ?></small></span>
-						<?php if ( ! $paid ) : ?><a class="hhv-btn" href="<?php echo esc_url( home_url( '/advertise/' ) ); ?>">Get featured</a><?php endif; ?>
+						<?php if ( ! $paid && 'publish' === $p->post_status ) : ?><a class="hhv-btn" href="<?php echo esc_url( function_exists( 'hhv_featured_can_upgrade' ) && hhv_featured_can_upgrade( $p->ID ) ? hhv_featured_upgrade_url( $p->ID ) : home_url( '/advertise/' ) ); ?>">Get featured</a><?php endif; ?>
 					</li>
 				<?php endforeach; ?>
 			</ul>

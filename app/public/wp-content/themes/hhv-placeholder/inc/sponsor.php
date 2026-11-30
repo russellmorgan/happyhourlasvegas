@@ -2,8 +2,11 @@
 /**
  * Cash register v1: a paid GeoDirectory Pricing Manager package drives our Placements box (inc/fields.php, inc/home.php).
  *
- * - Paid (new, claim, upgrade or renewal): tick "Paid placement" + "Listing pages: Featured card", set "Sponsor until" to
- *   the package end date (GD expire_date). Homepage and landing page picks stay manual. New purchases email the editor.
+ * - Paid (new, claim, upgrade or renewal): tick "Paid placement" + "Listing pages: Featured card", set "Sponsor from"
+ *   (today with "Go live today", else the first paid day) and "Sponsor until" (end of the paid month, inc/featured.php).
+ *   Homepage and landing page picks stay manual. New purchases email the editor. Renewals extend Sponsor until a month.
+ * - While the subscription keeps renewing (`hhv_sponsor_renews` = 1), placements get 3 grace days after Sponsor until
+ *   for a late or retried card payment (inc/home.php hhv_placement_active); cancels and refunds clear it.
  * - Refund, or a paid invoice cancelled: placements end today (Sponsor until = yesterday, Featured card off) and the listing
  *   drops to the Free package. GeoDirectory would make it a draft; we keep it published.
  * - Subscription cancelled: Pricing Manager keeps the package until the end of the paid period. Sponsor until = that day.
@@ -29,16 +32,16 @@ function hhv_sponsor_expire_ymd( $post_id ) {
 }
 
 /**
- * Paid through (Ymd) for a subscription: its next charge date (GetPaid "expiration"), '' if not running.
- * Used instead of GD's expire_date for monthly packages: GD counts "3 months" as 90 days, the subscription uses calendar
- * months, so GD's date drifts a few days early each month and placements would switch off before the next charge.
+ * End of the paid month (Ymd) for a subscription: the day before its next charge (GetPaid "expiration"). '' if not
+ * running, unless $any (a cancelled subscription is still paid up to its last charge date). Used instead of GD's
+ * expire_date: GD counts months as 30 days, the subscription uses calendar months.
  */
-function hhv_sponsor_subscription_until( $subscription ) {
-	if ( ! $subscription || ! method_exists( $subscription, 'get_expiration' ) || ! $subscription->has_status( 'active trialling pending' ) ) {
+function hhv_sponsor_subscription_until( $subscription, $any = false ) {
+	if ( ! $subscription || ! method_exists( $subscription, 'get_expiration' ) || ( ! $any && ! $subscription->has_status( 'active trialling pending failing' ) ) ) {
 		return '';
 	}
-	$d = substr( (string) $subscription->get_expiration(), 0, 10 ); // Site-time 'Y-m-d H:i:s'.
-	return preg_match( '/^\d{4}-\d{2}-\d{2}$/', $d ) && '0000-00-00' !== $d ? str_replace( '-', '', $d ) : '';
+	$d = substr( (string) $subscription->get_expiration(), 0, 10 ); // Site-time 'Y-m-d H:i:s' = the next charge day.
+	return preg_match( '/^\d{4}-\d{2}-\d{2}$/', $d ) && '0000-00-00' !== $d ? hhv_featured_day_before( str_replace( '-', '', $d ) ) : '';
 }
 
 /** Listings bought through a subscription's parent invoice. */
@@ -74,6 +77,7 @@ function hhv_sponsor_end( $post_id, $why ) {
 		hhv_sponsor_set( $post_id, 'hhv_sponsor_until', $yesterday );
 	}
 	hhv_sponsor_set( $post_id, 'hhv_sponsor', 0 );
+	delete_post_meta( $post_id, 'hhv_sponsor_renews' ); // No grace days once it has ended.
 	hhv_sponsor_log( $post_id, 'ended', array( 'why' => $why, 'until_was' => $until ) );
 	hhv_sponsor_email( $post_id, 'ended', array( 'why' => $why ) );
 }
@@ -99,13 +103,15 @@ function hhv_sponsor_email( $post_id, $type, $info = array() ) {
 	);
 	if ( 'new' === $type ) {
 		$subject = 'New sponsor: ' . $name;
-		$lines[] = 'Package: ' . ( $info['package'] ?? '' );
+		$from    = (string) get_post_meta( $post_id, 'hhv_sponsor_from', true );
+		$lines[] = 'Package: ' . ( $info['package'] ?? '' ) . ( ! empty( $info['upgrade'] ) ? ' (upgrade from Free)' : '' );
 		$lines[] = 'Paid: ' . ( $info['amount'] ?? '' ) . ( ! empty( $info['invoice'] ) ? ' (invoice ' . $info['invoice'] . ')' : '' );
-		$lines[] = 'Starts: ' . wp_date( 'F j, Y' );
-		$lines[] = 'Paid through: ' . $fmt( $until );
+		$lines[] = 'First paid month: ' . $fmt( $info['start'] ?? '' ) . ' to ' . $fmt( $until );
+		$lines[] = 'Go live today: ' . ( ! empty( $info['go_live'] ) ? 'yes, placements on from ' . $fmt( $from ) . ' (bonus days until the paid month starts)' : 'no, placements start ' . $fmt( $from ) );
+		$lines[] = 'Next charge: $500 on ' . $fmt( $info['next'] ?? '' ) . ', then monthly until cancelled.';
 		$lines[] = '';
-		$lines[] = 'Switched on automatically: Paid placement, Featured card (Next round), Sponsor until.';
-		$lines[] = 'To do: pick their 3 target pages (Homepage / Landing pages in the Placements box), book the content studio visit, then purge Cloudflare.';
+		$lines[] = 'Switched on automatically: Paid placement, Featured card (Next round), Sponsor from + until.';
+		$lines[] = 'To do: pick their 3 target pages (Homepage / Landing pages in the Placements box; max 3 paid per page), book the content studio visit, then purge Cloudflare.';
 	} elseif ( 'cancelled' === $type ) {
 		$subject = 'Sponsor cancelled: ' . $name;
 		$lines[] = 'Their subscription was cancelled. Placements keep running until the end of the paid period: ' . $fmt( $until ) . '.';
@@ -119,33 +125,6 @@ function hhv_sponsor_email( $post_id, $type, $info = array() ) {
 	wp_mail( $to, '[Happy Hour Vegas] ' . $subject, implode( "\n", $lines ) );
 	hhv_sponsor_log( $post_id, 'email_' . $type, array( 'to' => count( $to ) . ' recipient(s)', 'subject' => $subject ) );
 }
-
-/**
- * Minimum term paid up front: a package with the private meta `hhv_first_payment` (e.g. 1500) and a free trial
- * (e.g. 3 months) charges that amount once on the first invoice, as a one-time GetPaid fee. Then the trial covers the
- * prepaid months and the normal monthly price starts after it. Renewal invoices never get the fee (they don't come
- * through here), and a purchase without the trial (e.g. "trial only once") pays the monthly price straight away.
- */
-add_filter( 'geodir_pricing_save_listing_invoice', function ( $invoice ) {
-	if ( ! $invoice instanceof WPInv_Invoice || $invoice->get_fees() ) {
-		return $invoice;
-	}
-	foreach ( $invoice->get_items() as $item ) {
-		$wpi_item   = new WPInv_Item( $item->get_id() );
-		$package_id = 'package' === $wpi_item->get_type() ? (int) $wpi_item->get_custom_id() : 0;
-		$first      = $package_id ? (float) geodir_pricing_get_meta( $package_id, 'hhv_first_payment', true ) : 0;
-		if ( $first > 0 && $wpi_item->is_recurring() && $wpi_item->has_free_trial() ) {
-			$months = (int) $wpi_item->get_trial_interval();
-			$invoice->add_fee( array(
-				'name'          => sprintf( 'First %d months (paid up front)', $months ),
-				'initial_fee'   => $first,
-				'recurring_fee' => 0,
-			) );
-			break;
-		}
-	}
-	return $invoice;
-}, 10 );
 
 /** Monthly invoices copy the first invoice's fees: drop one-time fees (no recurring amount) so they don't show "$0.00". */
 function hhv_sponsor_clean_renewal_fees( $invoice ) {
@@ -181,24 +160,42 @@ add_action( 'geodir_pricing_complete_package_post_updated', function ( $post_id,
 	$package = geodir_pricing_get_package( (int) $package_id );
 	$invoice = is_object( $item ) && ! empty( $item->invoice_id ) && function_exists( 'wpinv_get_invoice' ) ? wpinv_get_invoice( (int) $item->invoice_id ) : null;
 	$sub     = $invoice && function_exists( 'getpaid_get_invoice_subscription' ) ? getpaid_get_invoice_subscription( $invoice ) : null;
-	// Monthly package: paid through the next charge date (renewals: updated again on getpaid_subscription_renewed below).
-	$until   = hhv_sponsor_subscription_until( $sub ) ?: hhv_sponsor_expire_ymd( $post_id );
-	if ( $renewal && $until && $until < (string) get_post_meta( $post_id, 'hhv_sponsor_until', true ) ) {
-		$until = (string) get_post_meta( $post_id, 'hhv_sponsor_until', true ); // Never move it backwards on a renewal.
+	$was     = array( 'paid' => get_post_meta( $post_id, 'hhv_paid', true ), 'until' => get_post_meta( $post_id, 'hhv_sponsor_until', true ), 'from' => get_post_meta( $post_id, 'hhv_sponsor_from', true ) );
+	$dates   = null;
+	$go_live = false;
+	if ( ! $renewal && $invoice && hhv_package_is_featured_model( $package_id ) ) {
+		// New / claim / upgrade on the Featured model: first paid month from the invoice's billing dates (inc/featured.php).
+		$dates   = hhv_featured_invoice_dates( $invoice, true );
+		$go_live = (bool) get_post_meta( $invoice->get_id(), '_hhv_go_live_today', true );
+		$until   = $dates['end'];
+		$from    = $go_live || ! $dates['bonus'] ? $dates['today'] : $dates['start'];
+		hhv_sponsor_set( $post_id, 'hhv_sponsor_from', $from );
+		geodir_save_post_meta( $post_id, 'expire_date', DateTime::createFromFormat( '!Ymd', $until )->modify( '+1 day' )->format( 'Y-m-d' ) ); // = next charge day
+	} else {
+		// Renewal (or another paid package): paid through the day before the next charge (renewed hook below moves it again).
+		$until = hhv_sponsor_subscription_until( $sub ) ?: hhv_sponsor_expire_ymd( $post_id );
+		if ( $until && $until < (string) get_post_meta( $post_id, 'hhv_sponsor_until', true ) ) {
+			$until = (string) get_post_meta( $post_id, 'hhv_sponsor_until', true ); // Never move it backwards.
+		}
 	}
-	$was     = array( 'paid' => get_post_meta( $post_id, 'hhv_paid', true ), 'until' => get_post_meta( $post_id, 'hhv_sponsor_until', true ) );
 
 	hhv_sponsor_set( $post_id, 'hhv_paid', 1 );
 	hhv_sponsor_set( $post_id, 'hhv_sponsor', 1 );
 	hhv_sponsor_set( $post_id, 'hhv_sponsor_until', $until );
+	update_post_meta( $post_id, 'hhv_sponsor_renews', $sub ? 1 : 0 ); // Grace days only while a subscription renews.
 	hhv_sponsor_log( $post_id, $renewal ? 'renewed' : 'paid', array(
-		'task' => $task, 'package' => (int) $package_id, 'invoice' => $invoice ? $invoice->get_id() : 0, 'until' => $until, 'was' => $was,
+		'task' => $task, 'package' => (int) $package_id, 'invoice' => $invoice ? $invoice->get_id() : 0, 'until' => $until,
+		'from' => get_post_meta( $post_id, 'hhv_sponsor_from', true ), 'go_live' => $go_live, 'was' => $was,
 	) );
 	if ( ! $renewal ) {
 		hhv_sponsor_email( $post_id, 'new', array(
 			'package' => $package ? $package->name : '#' . $package_id,
 			'amount'  => $invoice ? html_entity_decode( wp_strip_all_tags( wpinv_price( $invoice->get_total(), $invoice->get_currency() ) ), ENT_QUOTES ) : '',
 			'invoice' => $invoice ? $invoice->get_number() : '',
+			'start'   => $dates['start'] ?? '',
+			'next'    => $dates ? DateTime::createFromFormat( '!Ymd', $dates['end'] )->modify( '+1 day' )->format( 'Ymd' ) : '',
+			'go_live' => $go_live,
+			'upgrade' => 'upgrade' === $task,
 		) );
 	}
 }, 20, 5 );
@@ -253,6 +250,7 @@ add_action( 'getpaid_subscription_renewed', function ( $subscription ) {
 		if ( get_post_meta( $post_id, 'hhv_paid', true ) && $until > $was ) {
 			hhv_sponsor_set( $post_id, 'hhv_sponsor_until', $until );
 			hhv_sponsor_set( $post_id, 'hhv_sponsor', 1 );
+			update_post_meta( $post_id, 'hhv_sponsor_renews', 1 );
 			hhv_sponsor_log( $post_id, 'renewed_until', array( 'until' => $until, 'was' => $was, 'subscription' => $subscription->get_id() ) );
 		}
 	}
@@ -267,11 +265,11 @@ add_action( 'getpaid_subscription_cancelled', function ( $subscription ) {
 		if ( ! get_post_meta( $post_id, 'hhv_paid', true ) || ! get_post_meta( $post_id, '_gdpm_cancel_at_period_end', true ) ) {
 			continue;
 		}
-		$d     = substr( (string) $subscription->get_expiration(), 0, 10 ); // End of the paid period.
-		$until = preg_match( '/^\d{4}-\d{2}-\d{2}$/', $d ) && '0000-00-00' !== $d ? str_replace( '-', '', $d ) : hhv_sponsor_expire_ymd( $post_id );
+		$until = hhv_sponsor_subscription_until( $subscription, true ) ?: hhv_sponsor_expire_ymd( $post_id ); // End of the paid month.
 		if ( $until ) {
 			hhv_sponsor_set( $post_id, 'hhv_sponsor_until', $until );
 		}
+		delete_post_meta( $post_id, 'hhv_sponsor_renews' ); // Cancelled: no grace days after the paid month.
 		hhv_sponsor_log( $post_id, 'subscription_cancelled', array( 'until' => $until ) );
 		hhv_sponsor_email( $post_id, 'cancelled' );
 	}
@@ -292,8 +290,8 @@ add_action( 'geodir_pricing_post_expired', function ( $gd_post ) {
 }, 20 );
 
 /**
- * Cancelled during the prepaid months: Featured Happy Hour's first 3 months are paid up front but run as a GetPaid
- * "trial", and Pricing Manager ends a package at once when a trialling subscription is cancelled (it assumes an unpaid
+ * Cancelled during the first paid month: Featured Happy Hour's first paid month (+ any bonus days) runs as a GetPaid
+ * "trial" (paid with a one-time charge, inc/featured.php), and Pricing Manager ends a package at once when a trialling subscription is cancelled (it assumes an unpaid
  * free trial). Found in the Stripe test 2026-11-29. For a trial whose first invoice was actually paid, Pricing Manager is
  * told it was a normal active cancel instead, so the package and placements run to the end of the paid period.
  */
@@ -309,9 +307,9 @@ add_action( 'init', function () {
 	}
 	add_action( 'getpaid_subscription_cancelled', function ( $subscription, $transition = array() ) use ( $cart ) {
 		if ( 'trialling' === ( $transition['from'] ?? '' ) && hhv_subscription_trial_was_paid( $subscription ) ) {
-			$transition['from'] = 'active'; // Paid up front: run to the end of the paid period, like any cancel.
+			$transition['from'] = 'active'; // Paid for: run to the end of the paid month, like any cancel.
 			if ( $subscription->get_parent_invoice() ) {
-				$subscription->get_parent_invoice()->add_note( 'Cancelled during the prepaid months: the listing keeps its package until ' . $subscription->get_expiration() . ' (Happy Hour Vegas theme).', false, false, true );
+				$subscription->get_parent_invoice()->add_note( 'Cancelled during the first paid month: the listing keeps its package until ' . $subscription->get_expiration() . ' (Happy Hour Vegas theme).', false, false, true );
 			}
 		}
 		$cart->handle_subscription_cancelled( $subscription, $transition );

@@ -87,3 +87,8 @@
 .hhv-change h3 { font-size: 16px; margin: 0 0 10px; }
 .hhv-change form p { margin: 0 0 12px; }
 .hhv-change__ok { background: var(--hhv-cream-soft); border-left: 5px solid var(--hhv-gold); padding: 10px 12px; border-radius: var(--radius-sm); }
+
+/* "Go live today" (claim + upgrade forms) */
+.hhv-golive { display: flex !important; gap: 10px; align-items: flex-start; margin: 4px 0 16px; padding: 12px 14px; border-radius: var(--radius-md); background: var(--hhv-cream-soft); border: 1.5px solid var(--hhv-gold); font-family: var(--font-body) !important; text-transform: none !important; letter-spacing: 0 !important; font-weight: 400 !important; font-size: 15px !important; }
+.hhv-golive input { width: 20px; height: 20px; flex: 0 0 auto; accent-color: var(--hhv-teal); margin-top: 1px; }
+.hhv-golive--wait { border-color: var(--rule-light); color: var(--text-on-light-muted); }

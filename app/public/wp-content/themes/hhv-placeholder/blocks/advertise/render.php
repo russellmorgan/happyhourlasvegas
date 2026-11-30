@@ -40,7 +40,8 @@ $sent     = isset( $_GET['talk'] ) ? sanitize_key( $_GET['talk'] ) : '';
 				<article class="hhv-adv__card hhv-adv__card--featured">
 					<span class="hhv-adv__tag hhv-label">Featured</span>
 					<h3 class="hhv-display">Featured Happy Hour. $500 a month.</h3>
-					<p>Be the headliner. We come to you, shoot your happy hour, and put it at the top of the pages people use to pick a spot, then send it across our newsletter and publisher network. The first 3 months are paid up front ($1,500), then it's month to month.</p>
+					<p>Be the headliner. We come to you, shoot your happy hour, and put it at the top of the pages people use to pick a spot, then send it across our newsletter and publisher network.</p>
+					<p>$500 a month. Month to month, cancel any time. Buy today and go live today: your first full month starts on the next 1st or 15th, and the days before that are on us.</p>
 					<p class="hhv-adv__card-cta"><?php echo $btn( 'Get featured', $featured ); // phpcs:ignore WordPress.Security.EscapeOutput ?></p>
 				</article>
 				<article class="hhv-adv__card">
@@ -73,7 +74,7 @@ $sent     = isset( $_GET['talk'] ) ? sanitize_key( $_GET['talk'] ) : '';
 			<ol class="hhv-adv__steps">
 				<li><strong class="hhv-display">Claim your listing.</strong> It's free and takes a few minutes.</li>
 				<li><strong class="hhv-display">Go Featured.</strong> Pay online and we book your content studio visit.</li>
-				<li><strong class="hhv-display">Watch it work.</strong> Your report lands every month. After the first 3 months, stay month to month as long as it pays off.</li>
+				<li><strong class="hhv-display">Watch it work.</strong> Stay month to month as long as it pays off. A few days before each renewal, you get a report card with your views and clicks.</li>
 			</ol>
 		</div>
 	</section>
@@ -115,7 +116,8 @@ $sent     = isset( $_GET['talk'] ) ? sanitize_key( $_GET['talk'] ) : '';
 				'Can I pay for a better review?'             => 'No. Featured buys visibility and content, not opinions.',
 				'Who owns the photos and video?'             => 'You can use them on your own website, socials and marketing.',
 				'What if my happy hour changes?'             => 'Tell us from your venue account. We check it and publish it fast.',
-				'How long is the commitment?'                => 'The first 3 months are paid up front, then it\'s month to month.',
+				'Is there a commitment?'                     => 'Nope. It\'s month to month. Cancel any time before your next billing day and you won\'t be charged again.',
+				'When does my campaign start?'               => 'You pick. Tick "Go live today" and your Featured spots switch on right away. Your first full paid month starts on the next 1st or 15th. Every day before that is a bonus.',
 				'I run several venues. Is there a better rate?' => 'Yes. That\'s The Group Tab. Let\'s talk.',
 			);
 			foreach ( $faq as $q => $a ) {

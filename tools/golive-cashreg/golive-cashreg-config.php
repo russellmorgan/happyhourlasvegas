@@ -49,7 +49,7 @@ $expect( 'publish' === get_post_status( 6825 ) && 'advertise-with-happy-hour-veg
 $sm = get_option( 'rank-math-options-sitemap' );
 $expect( '8807' === (string) ( $sm['exclude_posts'] ?? '' ), 'sitemap exclude_posts is not "8807": ' . ( $sm['exclude_posts'] ?? '' ) );
 $expect( (bool) get_user_by( 'login', 'Andrew Morgan' ), 'no "Andrew Morgan" login (editor inbox)' );
-$expect( function_exists( 'hhv_editor_emails' ) && function_exists( 'hhv_claim_url' ) && function_exists( 'hhv_grid_order' ), 'theme 0.2.20 functions missing (theme not uploaded?)' );
+$expect( function_exists( 'hhv_editor_emails' ) && function_exists( 'hhv_claim_url' ) && function_exists( 'hhv_grid_order' ) && function_exists( 'hhv_featured_dates' ), 'theme 0.2.23+ functions missing (theme not uploaded?)' );
 if ( ! $check_only ) {
 	$expect( function_exists( 'geodir_pricing_default_package_id' ) && (int) geodir_pricing_default_package_id( 'gd_place' ) > 0, 'Pricing Manager has no default (Free) package' );
 	$expect( defined( 'GEODIR_PRICING_PACKAGES_TABLE' ) && ! $wpdb->get_var( 'SELECT id FROM ' . GEODIR_PRICING_PACKAGES_TABLE . " WHERE name = 'Featured Happy Hour'" ), 'a Featured Happy Hour package already exists' );
@@ -98,18 +98,20 @@ if ( ! geodir_get_field_infoby( 'htmlvar_name', 'claimed', 'gd_place' ) ) {
 	GeoDir_Settings_Cpt_Cf::save_custom_field( $f );
 }
 geodir_update_option( 'pm_cart', 'invoicing' );
-// Packages: Featured Happy Hour ($1,500 first 3 months as a one-time fee + 3-month trial, then $500/month), Free = claim plans.
+// Packages: Featured Happy Hour (model of 2026-11-30): $500/month, month to month. $500 charged at purchase as a one-time fee
+// (hhv_first_payment) for the first paid month; the item's free trial is a placeholder: the theme sets Stripe's first renewal
+// to the next 1st or 15th per purchase (inc/featured.php). Free = claim plans.
 $free = (int) geodir_pricing_default_package_id( 'gd_place' );
 $fid  = GeoDir_Pricing_Package::insert_package( array(
 	'post_type' => 'gd_place', 'name' => 'Featured Happy Hour', 'title' => 'Featured Happy Hour',
-	'description' => '$1,500 for the first 3 months, then $500 a month. Cancel any time after the first 3 months.',
+	'description' => '$500 a month. Month to month, cancel any time. Billed on the 1st or the 15th.',
 	'amount' => '500', 'time_interval' => 1, 'time_unit' => 'M', 'recurring' => 1, 'recurring_limit' => 0,
-	'trial' => 1, 'trial_amount' => '0', 'trial_interval' => 3, 'trial_unit' => 'M',
+	'trial' => 1, 'trial_amount' => '0', 'trial_interval' => 1, 'trial_unit' => 'M',
 	'downgrade_pkg' => $free, 'is_default' => 0, 'display_order' => 2, 'post_status' => 'publish', 'status' => 1, 'exclude_field' => array( 'claimed' ),
 ), true );
 if ( is_wp_error( $fid ) ) { echo 'SKIP package: ' . $fid->get_error_message() . "\nVERIFY FAILED\n"; return; }
 foreach ( array( 'image_limit' => 0, 'category_limit' => 0, 'tag_limit' => 0, 'desc_limit' => 0, 'use_desc_limit' => 0, 'max_posts' => 0,
-	'disable_editor' => 0, 'disable_reviews' => 0, 'is_private' => 0, 'hhv_first_payment' => 1500, 'trial_limit' => 0 ) as $k => $v ) {
+	'disable_editor' => 0, 'disable_reviews' => 0, 'is_private' => 0, 'hhv_first_payment' => 500, 'trial_limit' => 0 ) as $k => $v ) {
 	GeoDir_Pricing_Package::update_meta( $fid, $k, $v );
 }
 GeoDir_Pricing_Package::update_meta( $free, 'claim_packages', $free . ',' . $fid );
@@ -161,12 +163,15 @@ $expect( 0 === (int) wpinv_get_option( 'manual_active', 1 ), 'Test Gateway still
 $expect( (bool) geodir_get_field_infoby( 'htmlvar_name', 'claimed', 'gd_place' ), '"Is claimed?" field missing' );
 $expect( 'invoicing' === geodir_get_option( 'pm_cart' ), 'Pricing Manager cart' );
 $p = geodir_pricing_get_package( (int) $fid );
-$expect( $p && 'Featured Happy Hour' === $p->name && 500 == $p->amount && 1 == $p->recurring && 3 == $p->trial_interval && 'M' === $p->trial_unit && (int) $p->downgrade_pkg === $free && 1 == $p->status, 'Featured Happy Hour package values' );
-$expect( 1500 == geodir_pricing_get_meta( $fid, 'hhv_first_payment', true ) && '0' === (string) geodir_pricing_get_meta( $fid, 'image_limit', true ) && '0' === (string) geodir_pricing_get_meta( $fid, 'trial_limit', true ), 'Featured package metas' );
+$expect( $p && 'Featured Happy Hour' === $p->name && 500 == $p->amount && 1 == $p->recurring && 1 == $p->trial_interval && 'M' === $p->trial_unit && (int) $p->downgrade_pkg === $free && 1 == $p->status, 'Featured Happy Hour package values' );
+$expect( 500 == geodir_pricing_get_meta( $fid, 'hhv_first_payment', true ) && '0' === (string) geodir_pricing_get_meta( $fid, 'image_limit', true ) && '0' === (string) geodir_pricing_get_meta( $fid, 'trial_limit', true ), 'Featured package metas' );
 $expect( ! geodir_pricing_is_featured( $fid ), 'GeoDirectory "featured" would switch on' );
 $expect( "$free,$fid" === (string) geodir_pricing_get_meta( $free, 'claim_packages', true ), 'Free claim plans' );
 $item = new WPInv_Item( (int) geodir_pricing_get_meta( $fid, 'invoicing_product_id', true ) );
-$expect( $item->exists() && 500 == $item->get_price() && $item->is_recurring() && $item->has_free_trial() && 3 == $item->get_trial_interval(), 'GetPaid Featured item' );
+$expect( $item->exists() && 500 == $item->get_price() && $item->is_recurring() && $item->has_free_trial() && 1 == $item->get_trial_interval(), 'GetPaid Featured item' );
+$expect( '$500 a month, cancel any time' === hhv_package_price_line( $p ), 'claim page plan line' );
+$expect( function_exists( 'hhv_featured_dates' ) && has_filter( 'getpaid_stripe_subscription_data' ), 'theme sets Stripe renewal day (inc/featured.php)' );
+$expect( 'Active' === getpaid_get_subscription_status_label( 'trialling' ), 'subscription status label' );
 $expect( hhv_advertise_featured_package() === (int) $fid, 'Advertise "Get featured" package lookup' );
 $expect( (int) $claim === hhv_claim_page_id(), 'claim page' );
 $expect( 'advertise' === get_post_field( 'post_name', $adv ) && $ADV_TITLE === get_post_meta( $adv, 'rank_math_title', true ), 'advertise page' );

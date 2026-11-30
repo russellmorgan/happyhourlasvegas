@@ -14,7 +14,7 @@ function hhv_is_paid( $id ) {
 	return get_post_meta( $id, 'hhv_paid', true ) && hhv_placement_active( $id );
 }
 
-/** False once a paid listing's "Sponsor until" day has passed: then all its placements switch off. Editorial picks never expire. */
+/** Paid listings: on from "Sponsor from" through "Sponsor until" (+3 grace days while renewing). Editorial picks never expire. */
 function hhv_placement_active( $id ) {
 	if ( hhv_is_paused( $id ) ) {
 		return false; // "No Happy Hour" listings never show in placements.
@@ -22,8 +22,18 @@ function hhv_placement_active( $id ) {
 	if ( ! get_post_meta( $id, 'hhv_paid', true ) ) {
 		return true;
 	}
+	$today = wp_date( 'Ymd' );
+	$from  = (string) get_post_meta( $id, 'hhv_sponsor_from', true ); // Paid placements start on this day (inc/featured.php).
+	if ( '' !== $from && $from > $today ) {
+		return false;
+	}
 	$until = (string) get_post_meta( $id, 'hhv_sponsor_until', true ); // ACF date picker saves Ymd.
-	return '' === $until || $until >= wp_date( 'Ymd' );
+	if ( '' === $until || $until >= $today ) {
+		return true;
+	}
+	// 3 grace days for a late or retried renewal while the subscription keeps renewing (cleared on cancel / refund / end).
+	$grace = DateTime::createFromFormat( '!Ymd', $until );
+	return get_post_meta( $id, 'hhv_sponsor_renews', true ) && $grace && $grace->modify( '+3 days' )->format( 'Ymd' ) >= $today;
 }
 
 /** Gold "Featured" tag text for a card in a placement spot: only for running paid placements. */

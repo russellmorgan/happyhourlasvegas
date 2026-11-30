@@ -62,6 +62,17 @@ add_action( 'acf/include_fields', function () {
 				'instructions' => 'Ticked: this listing paid for its placements and its cards get the gold "Featured" tag. Not ticked: editorial pick, no tag, never expires.',
 			),
 			array(
+				'key'               => 'field_hhv_sponsor_from',
+				'name'              => 'hhv_sponsor_from',
+				'label'             => 'Sponsor from',
+				'type'              => 'date_picker',
+				'display_format'    => 'F j, Y',
+				'return_format'     => 'Ymd',
+				'first_day'         => 0,
+				'instructions'      => 'Dashboard only. Placements start on this day (set by a purchase: today with "Go live today", else the first paid day). Empty = right away.',
+				'conditional_logic' => array( array( array( 'field' => 'field_hhv_paid', 'operator' => '==', 'value' => '1' ) ) ),
+			),
+			array(
 				'key'               => 'field_hhv_sponsor_until',
 				'name'              => 'hhv_sponsor_until',
 				'label'             => 'Sponsor until',

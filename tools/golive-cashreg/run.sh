@@ -1,7 +1,7 @@
 #!/bin/bash
 # GO LIVE: cash register v1 (prepared 2026-11-29, NOT run; needs Andrew's OK and the Stripe test-mode check first).
 #   ssh greengeeks 'bash ~/tmp/golive-cashreg/run.sh'        (copy tools/golive-cashreg/* to ~/tmp/golive-cashreg/ first)
-# What goes live: theme 0.2.20 (grid order, sponsor/Placements link, admin emails, claim button + claim page, venue
+# What goes live: theme 0.2.23+ (Featured model of 2026-11-30: $500/month, 1st/15th billing, Go live today, upgrade checkout; grid order, sponsor/Placements link, admin emails, claim button + claim page, venue
 # account pages, Request a change, Advertise page, no-cache headers), plugins Claim Listings, Pricing Manager, GetPaid,
 # GetPaid Stripe, UsersWP (exact staging copies), their settings, pages, packages and redirects (golive-cashreg-config.php).
 # NOT live: Location Manager (stays off until the happyhourguide.com city pages are designed), AyeCode Connect (Andrew
@@ -43,7 +43,7 @@ say "   staging CLEAN (backup $SDB)"
 say "1. preflight"
 cd $L || exit 1
 grep -q "^Version: 0.2.11$" $T/style.css || stop "live theme is $(grep -m1 Version $T/style.css), expected 0.2.11 (tonight's go-live)"
-grep -q "^Version: 0.2.2[0-9]$" $ST/style.css || stop "staging theme is $(grep -m1 Version $ST/style.css), expected 0.2.20+"
+grep -q "^Version: 0.2.\(2[3-9]\|[3-9][0-9]\)$" $ST/style.css || stop "staging theme is $(grep -m1 Version $ST/style.css), expected 0.2.23+ (new Featured model)"
 for f in $(cd $ST && find . -name "*.php"); do php -l $ST/$f >/dev/null 2>&1 || stop "syntax error in staging theme $f"; done
 for f in $G/*.php; do php -l $f >/dev/null 2>&1 || stop "syntax error in $f"; done
 for p in $PLUGINS; do [ -d $S/wp-content/plugins/$p ] || stop "staging has no $p"; [ -e $L/wp-content/plugins/$p ] && stop "live already has $p"; done
