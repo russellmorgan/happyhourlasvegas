@@ -58,7 +58,7 @@ $sent     = isset( $_GET['talk'] ) ? sanitize_key( $_GET['talk'] ) : '';
 		<div class="hhv-wrap">
 			<h2 class="hhv-display hhv-h2" id="hhv-adv-get">What you get for $500 per month</h2>
 			<div class="hhv-adv__perks">
-				<div><h3 class="hhv-label">We come to you.</h3><p>Our content studio visits your happy hour to shoot real video and photos and write real editorial. It runs on your HHV page, our Top Shelf blog, social media and across our publisher network, and it's yours to use on your own website and socials too. Nobody else in Vegas shoots it and ships it for one price.</p></div>
+				<div><h3 class="hhv-label">We come to you.</h3><p>Our content studio visits your happy hour to capture real video and photos and write real editorial. It runs on your HHV page, our Top Shelf blog, social media and across our publisher network, and it's yours to use on your own website and socials too. Nobody else in Vegas creates it and gets it seen, all for one price.</p></div>
 				<div><h3 class="hhv-label">A listing that sells your happy hour.</h3><p>Everything in the free listing, plus your video, your links and your story, on a page built to turn a browser into a guest.</p></div>
 				<div><h3 class="hhv-label">Top of the pages that matter.</h3><p>Your listing is one of just 3 at the top of at least 3 pages picked for you: your neighborhood or casino, your vibe and your menu. These are people already looking for a happy hour like yours.</p></div>
 				<div><h3 class="hhv-label">Seen across the site.</h3><p>Your listing shows up in our homepage picks and as the Featured spot on nearby happy hours, right where people are deciding where to go next.</p></div>
