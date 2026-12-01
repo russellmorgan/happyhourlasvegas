@@ -11,26 +11,26 @@
 /* Page frame: a narrow column of cream cards on the teal page */
 .hhv-venue .hhv-content { max-width: 760px; }
 .hhv-venue .hhv-prose > * + * { margin-top: 18px; }
-.hhv-card,
+:where(.hhv-venue, .hhv-adv) .hhv-card,
 .hhv-venue .bsui .card,
 .hhv-venue .getpaid-payment-form,
 .hhv-venue .wpinv-receipt,
 .hhv-venue .getpaid-user-content { background: var(--hhv-cream); color: var(--hhv-teal); border: 0 !important; border-radius: var(--radius-lg); box-shadow: var(--shadow-frame); padding: clamp(18px, 4vw, 32px) !important; box-sizing: border-box; }
-.hhv-card { margin: 0 0 18px; }
-.hhv-card a, .hhv-venue .bsui .card a { color: var(--hhv-teal); text-decoration-color: var(--hhv-gold); text-underline-offset: 3px; }
-.hhv-card > :first-child { margin-top: 0; }
-.hhv-card > :last-child { margin-bottom: 0; }
-.hhv-card .hhv-h2, .hhv-venue .bsui .card-title { font-family: var(--font-display); font-weight: 400; text-transform: uppercase; font-size: clamp(28px, 4vw, 36px); line-height: 1; color: var(--hhv-teal); text-shadow: none; margin: 0 0 14px; }
-.hhv-card--ok { border-left: 6px solid var(--hhv-gold) !important; }
+:where(.hhv-venue, .hhv-adv) .hhv-card { margin: 0 0 18px; }
+:where(.hhv-venue, .hhv-adv) .hhv-card a, .hhv-venue .bsui .card a { color: var(--hhv-teal); text-decoration-color: var(--hhv-gold); text-underline-offset: 3px; }
+:where(.hhv-venue, .hhv-adv) .hhv-card > :first-child { margin-top: 0; }
+:where(.hhv-venue, .hhv-adv) .hhv-card > :last-child { margin-bottom: 0; }
+:where(.hhv-venue, .hhv-adv) .hhv-card .hhv-h2, .hhv-venue .bsui .card-title { font-family: var(--font-display); font-weight: 400; text-transform: uppercase; font-size: clamp(28px, 4vw, 36px); line-height: 1; color: var(--hhv-teal); text-shadow: none; margin: 0 0 14px; }
+:where(.hhv-venue, .hhv-adv) .hhv-card--ok { border-left: 6px solid var(--hhv-gold) !important; }
 .hhv-venue-panel__title { margin: 30px 0 12px; }
 
 /* Inputs on cream */
-.hhv-card label, .hhv-venue .bsui .form-label { display: block; font-family: var(--font-label); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; font-size: 14px; margin: 0 0 6px; color: var(--hhv-teal); }
+:where(.hhv-venue, .hhv-adv) .hhv-card label, .hhv-venue .bsui .form-label { display: block; font-family: var(--font-label); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; font-size: 14px; margin: 0 0 6px; color: var(--hhv-teal); }
 .hhv-venue .bsui .visually-hidden.form-label { position: absolute !important; }
-.hhv-card .hhv-input, .hhv-card select.hhv-input, .hhv-card textarea.hhv-input,
+:where(.hhv-venue, .hhv-adv) .hhv-card .hhv-input, :where(.hhv-venue, .hhv-adv) .hhv-card select.hhv-input, :where(.hhv-venue, .hhv-adv) .hhv-card textarea.hhv-input,
 .hhv-venue .bsui .form-control, .hhv-venue .bsui .form-select { width: 100%; box-sizing: border-box; background: var(--hhv-cream-soft) !important; color: var(--hhv-teal) !important; border: 1.5px solid var(--hhv-teal) !important; border-radius: var(--radius-sm) !important; padding: 11px 14px !important; font: inherit; font-size: 16px; box-shadow: none !important; }
-.hhv-card .hhv-input::placeholder, .hhv-venue .bsui .form-control::placeholder { color: var(--text-on-light-muted); }
-.hhv-card .hhv-input:focus-visible, .hhv-venue .bsui .form-control:focus { outline: 3px solid var(--hhv-gold); outline-offset: 1px; }
+:where(.hhv-venue, .hhv-adv) .hhv-card .hhv-input::placeholder, .hhv-venue .bsui .form-control::placeholder { color: var(--text-on-light-muted); }
+:where(.hhv-venue, .hhv-adv) .hhv-card .hhv-input:focus-visible, .hhv-venue .bsui .form-control:focus { outline: 3px solid var(--hhv-gold); outline-offset: 1px; }
 .hhv-venue .bsui .input-group-text { background: var(--hhv-cream-soft); border: 1.5px solid var(--hhv-teal); color: var(--hhv-teal); }
 .hhv-venue .bsui .form-check-input:checked { background-color: var(--hhv-teal); border-color: var(--hhv-teal); }
 
@@ -40,8 +40,8 @@
 .hhv-venue .bsui .btn-outline-primary, .hhv-venue .bsui .btn-secondary { background: transparent !important; color: var(--hhv-teal) !important; border: 1.5px solid var(--hhv-teal) !important; }
 .hhv-btn--line { background: transparent; color: var(--hhv-teal) !important; box-shadow: inset 0 0 0 1.5px var(--hhv-teal); }
 .hhv-btn--line:hover { background: var(--hhv-cream-soft); }
-.hhv-card .hhv-btn:not(.hhv-btn--teal):not(.hhv-btn--line) { background: var(--hhv-gold); }
-.hhv-card .hhv-btn:not(.hhv-btn--teal):not(.hhv-btn--line):hover { background: var(--hhv-gold-deep); color: var(--hhv-cream) !important; }
+:where(.hhv-venue, .hhv-adv) .hhv-card .hhv-btn:not(.hhv-btn--teal):not(.hhv-btn--line) { background: var(--hhv-gold); }
+:where(.hhv-venue, .hhv-adv) .hhv-card .hhv-btn:not(.hhv-btn--teal):not(.hhv-btn--line):hover { background: var(--hhv-gold-deep); color: var(--hhv-cream) !important; }
 .hhv-claim__actions { display: flex; flex-wrap: wrap; gap: 10px; }
 
 /* Messages */
@@ -81,8 +81,8 @@
 }
 
 /* Names and bold text on cream cards (the page's prose styles made them cream: invisible) */
-.hhv-card strong, .hhv-card b, .hhv-card h3, .hhv-prose .hhv-card strong, .hhv-prose .hhv-card b, .hhv-venue .bsui .card strong { color: var(--hhv-teal); }
-.hhv-card a strong { color: inherit; }
+:where(.hhv-venue, .hhv-adv) .hhv-card strong, :where(.hhv-venue, .hhv-adv) .hhv-card b, :where(.hhv-venue, .hhv-adv) .hhv-card h3, :where(.hhv-venue, .hhv-adv) .hhv-prose .hhv-card strong, :where(.hhv-venue, .hhv-adv) .hhv-prose .hhv-card b, .hhv-venue .bsui .card strong { color: var(--hhv-teal); }
+:where(.hhv-venue, .hhv-adv) .hhv-card a strong { color: inherit; }
 
 /* Request a change (account page) */
 .hhv-change { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--rule-light); }
