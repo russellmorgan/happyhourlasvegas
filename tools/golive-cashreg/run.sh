@@ -7,7 +7,8 @@
 # NOT live: Location Manager (stays off until the happyhourguide.com city pages are designed), AyeCode Connect (Andrew
 # connects live later for updates), the Test Gateway (off on live). Stripe LIVE keys: Andrew connects right after the run.
 # Order: 0 staging test data deleted -> 1 preflight (+ staging vs live content compare) -> 2 backups -> 3 grid order "before" -> 4 theme + grid dates + grid
-# check -> 5 plugins -> 6 settings (VERIFY) -> 7 page + header + redirect checks -> 8 Cloudflare purge -> 9 to-do list.
+# check -> 5 plugins -> 6 settings (VERIFY) -> 7 page + header + redirect checks -> 7b look check (style fingerprint
+# before vs after: card colors/backgrounds, brand colors, fonts) -> 8 Cloudflare purge -> 9 to-do list.
 # Any failed check restores the theme, the database and the plugin folders (restore_all). Location Manager is never touched.
 set -u
 TS=$(date +%Y%m%d-%H%M%S); L=~/public_html; S=~/public_html/staging; G=~/tmp/golive-cashreg; B=~/backups
@@ -43,7 +44,7 @@ say "   staging CLEAN (backup $SDB)"
 say "1. preflight"
 cd $L || exit 1
 grep -q "^Version: 0.2.11$" $T/style.css || stop "live theme is $(grep -m1 Version $T/style.css), expected 0.2.11 (tonight's go-live)"
-grep -q "^Version: 0.2.\([3-9][0-9]\)$" $ST/style.css || stop "staging theme is $(grep -m1 Version $ST/style.css), expected 0.2.30+ (Featured model + listing buttons)"
+grep -q "^Version: 0.2.\(3[5-9]\|[4-9][0-9]\)$" $ST/style.css || stop "staging theme is $(grep -m1 Version $ST/style.css), expected 0.2.35+ (Featured model, listing buttons, renewal fixes)"
 for f in $(cd $ST && find . -name "*.php"); do php -l $ST/$f >/dev/null 2>&1 || stop "syntax error in staging theme $f"; done
 for f in $G/*.php; do php -l $f >/dev/null 2>&1 || stop "syntax error in $f"; done
 for p in $PLUGINS; do [ -d $S/wp-content/plugins/$p ] || stop "staging has no $p"; [ -e $L/wp-content/plugins/$p ] && stop "live already has $p"; done
@@ -75,6 +76,10 @@ say "   $DB"; say "   $TH"; STARTED=1
 
 say "3. grid order before (old theme)"
 wp eval-file - < $G/grid-order-snapshot.php > $G/grid-before-$TS.tsv 2>/dev/null; say "   $(wc -l < $G/grid-before-$TS.tsv) lists"
+# Look check (Andrew 2026-11-30): card colors, card backgrounds, brand colors and fonts must stay exactly as on live.
+wp eval-file - < $G/style-fingerprint.php > $G/style-before-$TS.txt 2>/dev/null
+grep -q "^STYLE FINGERPRINT [0-9]" $G/style-before-$TS.txt || stop "style fingerprint (before) failed: $(tail -n 3 $G/style-before-$TS.txt)"
+say "   look before: $(tail -n 1 $G/style-before-$TS.txt)"
 
 say "4. theme $(grep -m1 Version $ST/style.css | cut -d' ' -f2) + grid dates"
 (cd $ST && tar -cf - .) | (cd $T && tar -xf -) || stop "theme copy failed"
@@ -121,6 +126,16 @@ c=$(curl -s "$H/advertise/?nc=$TS" | grep -c 'data-hhv-talk='); say "   advertis
 h=$(curl -s "$P/butcher-thief-happy-hour/?nc=$TS"); c=$(echo "$h" | grep -o 'data-hhv-link="\(instagram\|reservations\)"' | sort -u | wc -l)
 say "   Butcher & Thief Instagram + Reservations buttons: $c of 2"; [ "$c" = 2 ] || stop "listing buttons missing"
 c=$(curl -s "$P/harvest-happy-hour/?nc=$TS" | grep -c 'data-hhv-link="\(instagram\|reservations\)"'); [ "$c" = 0 ] || say "   note: Harvest now has Instagram/Reservations links ($c), fine if filled since"
+
+say "7b. look check: cards, colors, fonts vs before"
+wp cache flush >/dev/null
+wp eval-file - < $G/style-fingerprint.php > $G/style-after-$TS.txt 2>/dev/null
+grep -q "^STYLE FINGERPRINT [0-9]" $G/style-after-$TS.txt || stop "style fingerprint (after) failed: $(tail -n 3 $G/style-after-$TS.txt)"
+if ! diff $G/style-before-$TS.txt $G/style-after-$TS.txt > $G/style-diff-$TS.txt; then
+	head -n 40 $G/style-diff-$TS.txt | tee -a $LOG
+	stop "the look changed (cards, colors or fonts); differences in $G/style-diff-$TS.txt"
+fi
+say "   look unchanged: $(tail -n 1 $G/style-after-$TS.txt)"
 
 say "8. Cloudflare purge"
 wp eval '(new \CF\WordPress\Hooks())->purgeCacheEverything(); echo "purge requested\n";'

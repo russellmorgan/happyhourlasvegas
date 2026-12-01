@@ -87,6 +87,11 @@ wpinv_update_option( 'currency', 'USD' );
 wpinv_update_option( 'admin_email', get_user_by( 'login', 'Andrew Morgan' )->user_email );
 wpinv_update_option( 'manual_active', 0 );
 wpinv_update_option( 'manual_admins_only', 1 );
+// Emails (0.2.35, Andrew 2026-11-30): no "Your subscription has been activated" (sent twice on a first renewal; venue +
+// admin copy); renewal payments get the normal "invoice paid" receipt instead (GetPaid's default sends nothing on renewals).
+wpinv_update_option( 'email_subscription_active_active', 0 );
+wpinv_update_option( 'email_subscription_active_admin_bcc', 0 );
+wpinv_update_option( 'email_completed_invoice_renewal_active', 1 );
 foreach ( $gp_titles as $opt => $t ) {
 	if ( $pid = (int) wpinv_get_option( $opt ) ) { wp_update_post( array( 'ID' => $pid, 'post_title' => $t[0], 'post_excerpt' => $t[1] ) ); }
 }
@@ -160,6 +165,9 @@ foreach ( array( 'profile_page', 'users_page', 'user_list_item_page' ) as $opt )
 $expect( 'USD' === wpinv_get_currency(), 'GetPaid currency' );
 $expect( wpinv_get_admin_email() === get_user_by( 'login', 'Andrew Morgan' )->user_email, 'GetPaid admin email' );
 $expect( 0 === (int) wpinv_get_option( 'manual_active', 1 ), 'Test Gateway still active on live' );
+$expect( ! ( new GetPaid_Notification_Email( 'subscription_active' ) )->is_active(), '"subscription activated" email still on' );
+$expect( 1 === (int) wpinv_get_option( 'email_completed_invoice_renewal_active', 0 ) && ( new GetPaid_Notification_Email( 'completed_invoice' ) )->is_active(), 'renewal receipts not on' );
+$expect( function_exists( 'hhv_sponsor_sync_expire' ) && function_exists( 'hhv_renewal_period' ), 'renewal fixes (theme 0.2.35+): expire_date = Sponsor until, renewal invoice line' );
 $expect( (bool) geodir_get_field_infoby( 'htmlvar_name', 'claimed', 'gd_place' ), '"Is claimed?" field missing' );
 $expect( 'invoicing' === geodir_get_option( 'pm_cart' ), 'Pricing Manager cart' );
 $p = geodir_pricing_get_package( (int) $fid );
