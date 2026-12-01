@@ -18,14 +18,17 @@ LOG=$G/live-$TS.log; PLUG_BAK=$B/LIVE-cashreg-plugins-removed-$TS
 PLUGINS="invoicing getpaid-stripe-payments userswp geodir_payment_manager geodir_claim_listing"   # activation order
 H=https://happyhourvegas.com; P=$H/places
 say() { echo "[$(date +%H:%M:%S)] $*" | tee -a $LOG; }
-pages="$H/ $P/the-steakhouse-circus-circus-happy-hour/ $P/hanks-fine-steaks-martinis-happy-hour-henderson/ $P/yard-house-happy-hour-red-rock-casino/ $P/top-golf-happy-hour/ $H/downtown-las-vegas-happy-hour/ $H/blog/ $H/advertise/ $H/claim-your-listing/ $H/venue-signup/ $H/login/ $H/gp-checkout/"
+pages="$H/ $P/the-steakhouse-circus-circus-happy-hour/ $P/hanks-fine-steaks-martinis-happy-hour-henderson/ $P/yard-house-happy-hour-red-rock-casino/ $P/top-golf-happy-hour/ $H/downtown-las-vegas-happy-hour/ $H/blog/ $H/advertise/ $H/claim-your-listing/ $H/venue-signup/ $H/login/ $H/gp-checkout/ $H/advertiser-terms/"
 pages_ok() { local bad=0 c u; for u in $1; do c=$(curl -s -o $G/gl.html -w "%{http_code}" "$u?nc=$TS$RANDOM"); grep -q "critical error" $G/gl.html && c="$c+critical"; [ "$c" = "200" ] || { say "  PROBLEM $u -> $c"; bad=1; }; done; rm -f $G/gl.html; return $bad; }
 restore_all() {
 	say "!! ROLLING BACK"
 	cd $L && for p in $PLUGINS; do wp plugin deactivate $p --quiet 2>/dev/null; done
 	mkdir -p $PLUG_BAK; for p in $PLUGINS; do [ -d $L/wp-content/plugins/$p ] && mv $L/wp-content/plugins/$p $PLUG_BAK/; done; say "plugin folders moved to $PLUG_BAK"
 	(cd $L/wp-content/themes && rm -rf hhv-placeholder && tar -xf $TH) && say "theme restored: $(grep -m1 Version $T/style.css)"
-	(cd $L && wp db import $DB >/dev/null) && say "database restored (new plugin tables stay, unused)"
+	(cd $L && wp db import $DB >/dev/null) && say "database restored"
+	# Tables the new plugins created are not in the backup, so the import leaves them (with e.g. the new package): remove them.
+	(cd $L && grep -o "^CREATE TABLE \`[^\`]*\`" $DB | cut -d'`' -f2 | sort > $G/tables-backup-$TS.txt && wp db tables --all-tables | sort | comm -13 $G/tables-backup-$TS.txt - > $G/tables-new-$TS.txt
+	 if [ -s $G/tables-new-$TS.txt ]; then wp db export $B/LIVE-cashreg-new-tables-$TS.sql --tables=$(paste -sd, $G/tables-new-$TS.txt) --quiet; for t in $(cat $G/tables-new-$TS.txt); do wp db query "DROP TABLE \`$t\`"; done; say "new tables removed: $(paste -sd' ' $G/tables-new-$TS.txt) (copy $B/LIVE-cashreg-new-tables-$TS.sql)"; fi)
 	cd $L && wp cache flush >/dev/null; wp eval '(new \CF\WordPress\Hooks())->purgeCacheEverything();' >/dev/null 2>&1; say "rollback done"
 }
 stop() { say "STOP: $*"; [ "${STARTED:-0}" = 1 ] && restore_all; exit 1; }
@@ -49,6 +52,11 @@ for f in $(cd $ST && find . -name "*.php"); do php -l $ST/$f >/dev/null 2>&1 || 
 for f in $G/*.php; do php -l $f >/dev/null 2>&1 || stop "syntax error in $f"; done
 for p in $PLUGINS; do [ -d $S/wp-content/plugins/$p ] || stop "staging has no $p"; [ -e $L/wp-content/plugins/$p ] && stop "live already has $p"; done
 wp plugin is-active geodir_location_manager 2>/dev/null && stop "Location Manager is active on live"
+# Staging-only email files (mail logger, email blocker) must never be on live (Andrew 2026-12-01).
+for m in hhv-test-mail-log.php hhv-staging-no-email.php; do [ -e $L/wp-content/mu-plugins/$m ] && stop "staging-only $m is on live"; done
+grep -rqs "hhv-test-mail-log\|hhv_mail_log" $ST --include=*.php && stop "staging theme contains the mail logger"
+# Advertiser Terms page content: copied from staging's page (the config script creates the live page from this file).
+(cd $S && wp post list --post_type=page --name=advertiser-terms --post_status=publish --field=post_content > $G/advertiser-terms-page.html) && [ -s $G/advertiser-terms-page.html ] || stop "staging has no published advertiser-terms page"
 HHV_CHECK_ONLY=1 wp --user=2 eval-file - < $G/golive-cashreg-config.php > $G/precheck-$TS.txt 2>&1
 grep -q "^VERIFY OK" $G/precheck-$TS.txt || { cat $G/precheck-$TS.txt; stop "live before-checks failed"; }
 say "   live 0.2.11, staging $(grep -m1 Version $ST/style.css | cut -d' ' -f2), syntax OK, before-checks OK"
@@ -94,7 +102,13 @@ SNAP_A=$G/grid-before-$TS.tsv SNAP_B=$G/grid-after-$TS.tsv wp eval-file - < $G/g
 say "5. plugins (copied from staging, then switched on)"
 for p in $PLUGINS; do cp -a $S/wp-content/plugins/$p $L/wp-content/plugins/ || stop "copy $p failed"; done
 for p in $PLUGINS; do wp plugin activate $p --quiet || stop "activate $p failed"; done
-wp --user=2 --context=admin eval 'GeoDir_Pricing_Admin_Install::check_version(); GeoDir_Claim_Admin_Install::check_version(); echo "   pricing db " . get_option( "geodir_pricing_db_version" ) . " | claim db " . get_option( "geodir_claim_db_version" ) . "\n";' 2>/dev/null | tee -a $LOG
+wp --user=2 --context=admin eval 'GeoDir_Pricing_Admin_Install::check_version(); GeoDir_Claim_Admin_Install::check_version();' >> $LOG 2>&1
+# GetPaid as the Pricing Manager cart, in its OWN step: Pricing picks its cart code once at start-up, so setting it inside the
+# settings script left that run on the plain cart (no GetPaid product for the package, fatal sync_item_to_package; 2026-12-01).
+wp eval 'geodir_update_option( "pm_cart", "invoicing" );'
+c=$(wp eval 'global $geodir_pricing_manager, $wpdb; echo get_class( $geodir_pricing_manager->cart ) . " | pricing db " . get_option( "geodir_pricing_db_version" ) . " | claim db " . get_option( "geodir_claim_db_version" ) . " | tables " . count( $wpdb->get_col( "SHOW TABLES LIKE \"{$wpdb->prefix}geodir_price%\"" ) ) . "+" . count( $wpdb->get_col( "SHOW TABLES LIKE \"{$wpdb->prefix}geodir_claim%\"" ) );' 2>/dev/null)
+say "   $c"
+echo "$c" | grep -q "^GeoDir_Pricing_Cart_GetPaid | pricing db 2\.[0-9.]* | claim db 2\.[0-9.]* | tables [1-9][0-9]*+[1-9]" || stop "Pricing cart / plugin tables not ready: $c"
 wp plugin list --fields=name,status,version | grep -E "$(echo $PLUGINS | tr ' ' '|')|location" | tee -a $LOG
 pages_ok "$H/ $P/the-steakhouse-circus-circus-happy-hour/ $H/blog/" || stop "page check after plugins"
 
@@ -122,6 +136,9 @@ curl -s -o /dev/null -w "%{http_code} %{redirect_url}" "$H/venue-account/?nc=$TS
 c=$(curl -s "$P/the-steakhouse-circus-circus-happy-hour/?nc=$TS" | grep -c 'class="hhv-claim-line">Own this spot?'); say "   claim line (below the map) on THE Steakhouse: $c"; [ "$c" = 1 ] || stop "claim line missing"
 c=$(curl -s "$H/claim-your-listing/?q=yard+house&nc=$TS" | grep -c "<li><span><strong>Yard House"); say "   claim search 'yard house': $c results"; [ "$c" -ge 1 ] || stop "claim search"
 c=$(curl -s "$H/advertise/?nc=$TS" | grep -c 'data-hhv-talk='); say "   advertise contact buttons: $c"; [ "$c" = 2 ] || stop "advertise page buttons"
+c=$(curl -s "$H/advertise/?nc=$TS" | grep -c "href=\"$H/advertiser-terms/\">Advertiser Terms</a>"); say "   Advertiser Terms link in the Advertise FAQ: $c"; [ "$c" -ge 1 ] || stop "terms link in the FAQ"
+c=$(curl -s "$H/?nc=$TS" | grep -c 'advertiser-terms/">Advertiser Terms</a>'); say "   Advertiser Terms link in the footer: $c"; [ "$c" = 1 ] || stop "terms link in the footer"
+for m in hhv-test-mail-log.php hhv-staging-no-email.php; do [ -e $L/wp-content/mu-plugins/$m ] && stop "staging-only $m is on live"; done; say "   no staging email files on live"
 # Listing buttons (0.2.30): a listing with both links shows Instagram + Reservations, labelled for stats; one with neither shows none.
 h=$(curl -s "$P/butcher-thief-happy-hour/?nc=$TS"); c=$(echo "$h" | grep -o 'data-hhv-link="\(instagram\|reservations\)"' | sort -u | wc -l)
 say "   Butcher & Thief Instagram + Reservations buttons: $c of 2"; [ "$c" = 2 ] || stop "listing buttons missing"

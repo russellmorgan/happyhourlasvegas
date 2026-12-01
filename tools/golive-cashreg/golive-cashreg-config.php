@@ -19,6 +19,9 @@ $red        = $wpdb->prefix . 'rank_math_redirections';
 $red_to     = fn( $id ) => (string) $wpdb->get_var( $wpdb->prepare( "SELECT url_to FROM $red WHERE id = %d", $id ) );
 $red_src    = fn( $from ) => serialize( array( array( 'ignore' => '', 'pattern' => $from, 'comparison' => 'exact' ) ) );
 $page_by    = fn( $slug ) => get_page_by_path( $slug, OBJECT, 'page' );
+// Advertiser Terms page (Andrew 2026-12-01): content = staging page "advertiser-terms", exported by run.sh before this runs.
+$TERMS_FILE = getenv( 'HOME' ) . '/tmp/golive-cashreg/advertiser-terms-page.html';
+$terms_html = is_readable( $TERMS_FILE ) ? trim( (string) file_get_contents( $TERMS_FILE ) ) : '';
 $ADV_TITLE  = 'Advertise Your Happy Hour on Happy Hour Vegas';
 $ADV_DESC   = "Every week, thousands of locals and visitors open Happy Hour Vegas to decide where they're drinking tonight. Put your happy hour at the top of their list.";
 $titles     = array(
@@ -41,7 +44,8 @@ $expect( $home . 'happy-hour-marketing/' === $red_to( 20 ), 'redirect #20 (/happ
 foreach ( array( 'happy-hour-marketing/', 'advertise-with-happy-hour-vegas/' ) as $from ) {
 	$expect( ! $wpdb->get_var( $wpdb->prepare( "SELECT id FROM $red WHERE sources = %s", $red_src( $from ) ) ), "a redirect for /$from already exists" );
 }
-foreach ( array( 'claim-your-listing', 'advertise', 'venue-signup', 'venue-account' ) as $slug ) {
+$expect( strlen( $terms_html ) > 500 && false !== strpos( $terms_html, '<!-- wp:' ), "Advertiser Terms content file missing or empty: $TERMS_FILE" );
+foreach ( array( 'claim-your-listing', 'advertise', 'venue-signup', 'venue-account', 'advertiser-terms' ) as $slug ) {
 	$expect( ! $page_by( $slug ), "a page /$slug/ already exists" );
 }
 $expect( 'publish' === get_post_status( 2395 ) && 'happy-hour-marketing' === get_post_field( 'post_name', 2395 ), 'page 2395 is not the published /happy-hour-marketing/ page' );
@@ -49,8 +53,9 @@ $expect( 'publish' === get_post_status( 6825 ) && 'advertise-with-happy-hour-veg
 $sm = get_option( 'rank-math-options-sitemap' );
 $expect( '8807' === (string) ( $sm['exclude_posts'] ?? '' ), 'sitemap exclude_posts is not "8807": ' . ( $sm['exclude_posts'] ?? '' ) );
 $expect( (bool) get_user_by( 'login', 'Andrew Morgan' ), 'no "Andrew Morgan" login (editor inbox)' );
-$expect( function_exists( 'hhv_editor_emails' ) && function_exists( 'hhv_claim_url' ) && function_exists( 'hhv_grid_order' ) && function_exists( 'hhv_featured_dates' ), 'theme 0.2.23+ functions missing (theme not uploaded?)' );
 if ( ! $check_only ) {
+	$expect( function_exists( 'hhv_editor_emails' ) && function_exists( 'hhv_claim_url' ) && function_exists( 'hhv_grid_order' ) && function_exists( 'hhv_featured_dates' ), 'theme 0.2.36+ functions missing (theme not uploaded?)' );
+	$expect( function_exists( 'hhv_advertiser_terms_link' ), 'theme 0.2.36+ (Advertiser Terms links) missing' );
 	$expect( function_exists( 'geodir_pricing_default_package_id' ) && (int) geodir_pricing_default_package_id( 'gd_place' ) > 0, 'Pricing Manager has no default (Free) package' );
 	$expect( defined( 'GEODIR_PRICING_PACKAGES_TABLE' ) && ! $wpdb->get_var( 'SELECT id FROM ' . GEODIR_PRICING_PACKAGES_TABLE . " WHERE name = 'Featured Happy Hour'" ), 'a Featured Happy Hour package already exists' );
 	$expect( function_exists( 'uwp_get_option' ) && (int) uwp_get_option( 'register_page' ) > 0 && (int) uwp_get_option( 'account_page' ) > 0, 'UsersWP pages not set up' );
@@ -98,9 +103,13 @@ foreach ( $gp_titles as $opt => $t ) {
 // GeoDirectory: "Is claimed?" field (admin only), GetPaid as the Pricing Manager cart.
 if ( ! geodir_get_field_infoby( 'htmlvar_name', 'claimed', 'gd_place' ) ) {
 	$pre = apply_filters( 'geodir_custom_fields_predefined', array(), 'gd_place' );
+	if ( empty( $pre['claimed'] ) && function_exists( 'geodir_claim_predefined_custom_fields' ) ) { // The filter is admin-only (wp-cli = front end).
+		$pre = geodir_claim_predefined_custom_fields( array(), 'gd_place' );
+	}
 	$f   = $pre['claimed']['defaults'];
 	$f['post_type'] = 'gd_place'; $f['field_type'] = 'checkbox'; $f['field_type_key'] = 'claimed'; $f['for_admin_use'] = true;
-	GeoDir_Settings_Cpt_Cf::save_custom_field( $f );
+	$r = GeoDir_Settings_Cpt_Cf::save_custom_field( $f );
+	echo '   "Is claimed?" field: ' . ( is_wp_error( $r ) ? 'ERROR ' . $r->get_error_message() : 'created ' . ( is_scalar( $r ) ? $r : 'ok' ) ) . "\n";
 }
 geodir_update_option( 'pm_cart', 'invoicing' );
 // Packages: Featured Happy Hour (model of 2026-11-30): $500/month, month to month. $500 charged at purchase as a one-time fee
@@ -127,6 +136,8 @@ $claim = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish
 	'post_excerpt' => 'Keep your happy hour up to date for free, or get it featured.', 'post_content' => '<!-- wp:shortcode -->[hhv_claim]<!-- /wp:shortcode -->' ) );
 $adv   = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_author' => 2, 'post_name' => 'advertise', 'post_title' => 'Advertise',
 	'post_excerpt' => 'Fill the bar before the dinner rush.', 'post_content' => '<!-- wp:paragraph --><p>This page is built by the theme (blocks/advertise). Edit the copy in the theme, not here.</p><!-- /wp:paragraph -->' ) );
+$terms = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_author' => 2, 'post_name' => 'advertiser-terms', 'post_title' => 'Advertiser Terms',
+	'post_content' => wp_slash( $terms_html ) ) ); // wp_insert_post unslashes.
 update_post_meta( $adv, 'rank_math_title', $ADV_TITLE );
 update_post_meta( $adv, 'rank_math_description', $ADV_DESC );
 // Rank Math: every old advertise address -> /advertise/ in one hop; old pages out of the sitemap.
@@ -154,6 +165,7 @@ update_option( 'users_can_register', 1 );
 /* ---------- 3. Verify ---------- */
 echo "3. verify\n";
 wp_cache_flush();
+$GLOBALS['geodir_field_infoby'] = array(); // GeoDirectory's own lookup memory (kept "no claimed field" from the before checks).
 $problems = array();
 $s = get_option( 'uwp_settings' );
 $expect( 'auto_approve_login' === ( $s['multiple_registration_forms'][0]['reg_action'] ?? '' ), 'UsersWP sign-up action' );
@@ -183,6 +195,8 @@ $expect( 'Active' === getpaid_get_subscription_status_label( 'trialling' ), 'sub
 $expect( function_exists( 'hhv_reservation_link' ) && function_exists( 'hhv_instagram_link' ) && acf_get_field( 'field_hhv_featured_reservations' ), 'listing buttons + Featured reservation link field (theme 0.2.30+)' );
 $expect( hhv_advertise_featured_package() === (int) $fid, 'Advertise "Get featured" package lookup' );
 $expect( (int) $claim === hhv_claim_page_id(), 'claim page' );
+$expect( $terms && 'advertiser-terms' === get_post_field( 'post_name', $terms ) && 'publish' === get_post_status( $terms ) && $terms_html === trim( get_post_field( 'post_content', $terms ) ), 'Advertiser Terms page' );
+$expect( function_exists( 'hhv_advertiser_terms_link' ) && has_action( 'getpaid_after_payment_form_pay_button' ), 'Advertiser Terms links (theme 0.2.36+)' );
 $expect( 'advertise' === get_post_field( 'post_name', $adv ) && $ADV_TITLE === get_post_meta( $adv, 'rank_math_title', true ), 'advertise page' );
 foreach ( array( 5, 20 ) as $rid ) { $expect( $to === $red_to( $rid ), "redirect #$rid" ); }
 foreach ( array( 'happy-hour-marketing/', 'advertise-with-happy-hour-vegas/' ) as $from ) { $expect( $to === (string) $wpdb->get_var( $wpdb->prepare( "SELECT url_to FROM $red WHERE sources = %s AND status = 'active'", $red_src( $from ) ) ), "redirect /$from" ); }
@@ -190,5 +204,5 @@ $expect( '8807,2395,6825' === get_option( 'rank-math-options-sitemap' )['exclude
 $expect( '1' === (string) get_option( 'users_can_register' ), 'users_can_register' );
 $expect( array( 'noindex', 'nofollow' ) === ( get_option( 'rank-math-options-titles' )['pt_wpi_invoice_robots'] ?? null ) && 'off' === ( get_option( 'rank-math-options-sitemap' )['pt_wpi_invoice_sitemap'] ?? '' ), 'invoices noindex + out of sitemap' );
 $expect( true === apply_filters( 'rank_math/sitemap/exclude_post_type', false, 'wpi_invoice' ), 'theme invoice sitemap guard' );
-echo "   Featured package $fid, item {$item->get_id()}, claim page $claim, advertise page $adv\n";
+echo "   Featured package $fid, item {$item->get_id()}, claim page $claim, advertise page $adv, terms page $terms\n";
 echo $problems ? 'SUMMARY ' . count( $problems ) . " problem(s)\nVERIFY FAILED\n" : "SUMMARY all settings verified\nVERIFY OK\n";

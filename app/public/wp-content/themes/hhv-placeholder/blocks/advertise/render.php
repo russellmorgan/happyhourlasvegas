@@ -116,12 +116,14 @@ $sent     = isset( $_GET['talk'] ) ? sanitize_key( $_GET['talk'] ) : '';
 				'Can I pay for a better review?'             => 'No. Featured buys visibility and content, not opinions.',
 				'Who owns the photos and video?'             => 'You can use them on your own website, socials and marketing.',
 				'What if my happy hour changes?'             => 'Tell us from your venue account. We check it and publish it fast.',
-				'Is there a commitment?'                     => 'Nope. It\'s month to month. Cancel any time before your next billing day and you won\'t be charged again.',
+				'Is there a commitment?'                     => 'Nope. It\'s month to month. Cancel any time before your next billing day and you won\'t be charged again. See our Advertiser Terms.',
 				'When does my campaign start?'               => 'You pick. Tick "Go live today" and your Featured spots switch on right away. Your first full paid month starts on the next 1st or 15th. Every day before that is a bonus.',
 				'I run several venues. Is there a better rate?' => 'Yes. That\'s The Group Tab. Let\'s talk.',
 			);
 			foreach ( $faq as $q => $a ) {
-				printf( '<details class="hhv-adv__q"><summary>%s</summary><p>%s</p></details>', esc_html( $q ), esc_html( $a ) );
+				$a = esc_html( $a ); // "Advertiser Terms" becomes a link to the terms page.
+				$a = str_replace( 'Advertiser Terms.', hhv_advertiser_terms_link() . '.', $a );
+				printf( '<details class="hhv-adv__q"><summary>%s</summary><p>%s</p></details>', esc_html( $q ), $a );
 			}
 			?>
 		</div>

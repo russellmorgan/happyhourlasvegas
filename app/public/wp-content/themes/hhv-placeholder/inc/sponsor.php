@@ -228,6 +228,13 @@ function hhv_sponsor_clean_renewal_fees( $invoice, $save = true ) {
 	foreach ( $invoice->get_items() as $item ) {
 		$listing = hhv_renewal_item_listing( $item, $invoice );
 		$meta    = (array) $item->get_item_meta( 'edit' );
+		if ( $listing ) { // Renewals copy the first invoice's line text; use the package's current wording (receipt email).
+			$now = ( new WPInv_Item( $item->get_id() ) )->get_description( 'edit' );
+			if ( '' !== (string) $now && $now !== $item->get_description( 'edit' ) ) {
+				$item->set_custom_description( $now );
+				$changed = true;
+			}
+		}
 		if ( $listing && empty( $meta['hhv_renewal_line'] ) ) {
 			$meta['hhv_renewal_line'] = 1; // Marks the line as a paid month (see wpinv_item_has_free_trial below).
 			$item->set_item_meta( $meta );

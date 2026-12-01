@@ -100,3 +100,7 @@
 .hhv-featured-todo { flex: 1 1 100%; order: 3; margin: 6px 0 0; padding: 10px 12px; background: var(--hhv-cream-soft); border-left: 5px solid var(--hhv-gold); border-radius: var(--radius-sm); font-size: 15px; }
 .hhv-plan__close { font-size: 15px; font-weight: 600; color: var(--hhv-teal); }
 .hhv-vwhen:has(+ .hhv-vclaim) { border-bottom: 0; } /* one band, one light divider */
+/* Advertiser Terms links (0.2.36): Featured plan cards + under the checkout pay button */
+.hhv-venue .hhv-plan__terms { font-size: 14px; color: var(--hhv-teal); }
+.hhv-venue .hhv-checkout-terms { margin: 12px 0 0; font-size: 15px; text-align: center; color: var(--hhv-teal); }
+.hhv-venue .hhv-plan__terms a, .hhv-venue .hhv-checkout-terms a { color: inherit; text-decoration: underline; }

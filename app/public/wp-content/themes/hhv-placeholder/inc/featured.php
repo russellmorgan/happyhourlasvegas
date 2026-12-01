@@ -327,6 +327,7 @@ function hhv_featured_upgrade_form( $listing ) {
 			<span class="hhv-plan__price hhv-label"><?php echo esc_html( $pkg ? hhv_package_price_line( $pkg ) : '' ); ?></span>
 			<span class="hhv-plan__perks"><?php echo esc_html( $pkg ? hhv_package_perks( $pkg ) : '' ); ?></span>
 			<span class="hhv-plan__close"><?php echo esc_html( $pkg ? hhv_package_closing( $pkg ) : '' ); ?></span>
+			<span class="hhv-plan__terms">See our <?php echo hhv_advertiser_terms_link(); // Escaped in the helper. ?>.</span>
 		</div>
 		<?php echo hhv_go_live_today_html( $listing ); // Escaped there. ?>
 		<p class="hhv-claim__actions"><button class="hhv-btn" type="submit">Continue to checkout</button></p>

@@ -131,6 +131,18 @@ function hhv_package_perks( $p ) {
 		: 'Be the headliner. We come to your happy hour to capture the experience and publish it at the top of the most relevant location, menu and vibe pages for maximum visibility. Plus, we amplify your story across our newsletter and publisher network to reach thousands of guests planning their next happy hour.';
 }
 
+/** Advertiser Terms page link (Andrew 2026-12-01): checkout, Featured plan cards, Advertise FAQ, footer. */
+function hhv_advertiser_terms_url() {
+	return home_url( '/advertiser-terms/' );
+}
+function hhv_advertiser_terms_link( $text = 'Advertiser Terms' ) {
+	return '<a href="' . esc_url( hhv_advertiser_terms_url() ) . '">' . esc_html( $text ) . '</a>';
+}
+/** Checkout: "By buying, you agree to our Advertiser Terms" right under the pay button. */
+add_action( 'getpaid_after_payment_form_pay_button', function () {
+	echo '<p class="hhv-checkout-terms">By buying, you agree to our ' . hhv_advertiser_terms_link() . '.</p>'; // Escaped in the helper.
+} );
+
 /** Closing line under a paid plan card ('' for Free). */
 function hhv_package_closing( $p ) {
 	return GeoDir_Pricing_Package::is_free( $p ) ? '' : 'Month to month, cancel any time. Buy today, go live today.';
@@ -300,7 +312,7 @@ add_shortcode( 'hhv_claim', function () {
 								<span class="hhv-plan__name hhv-display"><?php echo esc_html( GeoDir_Pricing_Package::is_free( $p ) ? 'Claim your listing' : $p->name ); ?></span>
 								<span class="hhv-plan__price hhv-label"><?php echo esc_html( hhv_package_price_line( $p ) ); ?></span>
 								<span class="hhv-plan__perks"><?php echo esc_html( hhv_package_perks( $p ) ); ?></span>
-								<?php if ( hhv_package_closing( $p ) ) : ?><span class="hhv-plan__close"><?php echo esc_html( hhv_package_closing( $p ) ); ?></span><?php endif; ?>
+								<?php if ( hhv_package_closing( $p ) ) : ?><span class="hhv-plan__close"><?php echo esc_html( hhv_package_closing( $p ) ); ?></span><span class="hhv-plan__terms">See our <?php echo hhv_advertiser_terms_link(); // Escaped in the helper. ?>.</span><?php endif; ?>
 							</label>
 						<?php endforeach; ?>
 					</fieldset>
