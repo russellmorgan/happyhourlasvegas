@@ -11,9 +11,20 @@
  */
 $home  = untrailingslashit( home_url() );
 $pages = array( '/', '/las-vegas-strip-happy-hours/', '/places/bar-boheme-happy-hour/', '/reverse-happy-hours-las-vegas/', '/blog/' );
+// HHV_STYLE_SET=venue (Andrew 2026-12-01): the venue pages instead (login, sign-up, forgot, claim, checkout, invoices,
+// subscriptions, Advertise). Keeps every venue/Advertise/GetPaid/UsersWP rule, so live can be compared with approved staging.
+$venue = 'venue' === getenv( 'HHV_STYLE_SET' );
+if ( $venue ) {
+	$pages = array( '/login/', '/venue-signup/', '/forgot/', '/claim-your-listing/', '/gp-checkout/', '/gp-invoices/', '/gp-subscriptions/', '/advertise/' );
+}
 $get   = function ( $url ) {
-	$r = wp_remote_get( add_query_arg( 'hhvstyle', wp_rand( 1, 1000000000 ), $url ), array( 'timeout' => 30, 'redirection' => 3 ) );
-	return is_wp_error( $r ) ? '' : (string) wp_remote_retrieve_body( $r );
+	for ( $try = 1; $try <= 3; $try++ ) { // Busy shared server: an empty answer is retried (2026-12-01: home.css once came back empty).
+		$r = wp_remote_get( add_query_arg( 'hhvstyle', wp_rand( 1, 1000000000 ), $url ), array( 'timeout' => 30, 'redirection' => 3 ) );
+		$b = is_wp_error( $r ) || 200 !== (int) wp_remote_retrieve_response_code( $r ) ? '' : (string) wp_remote_retrieve_body( $r );
+		if ( '' !== $b ) { return $b; }
+		sleep( 2 );
+	}
+	return '';
 };
 $keep = array(); $bad = 0;
 foreach ( $pages as $p ) {
@@ -40,6 +51,10 @@ foreach ( $pages as $p ) {
 		$body = trim( preg_replace( '/\s+/', ' ', $r[2] ) );
 		foreach ( $sels as $s ) {
 			$s = preg_replace( '/^@media[^{]*$/', '', $s );
+			if ( $venue ) {
+				if ( '' !== $s && preg_match( '/hhv-venue|hhv-adv|hhv-claim|hhv-plan|hhv-checkout|getpaid|wpinv|uwp|\.bsui/', $s ) ) { $keep[ "VENUE $s { $body }" ] = 1; }
+				continue;
+			}
 			if ( '' === $s || preg_match( '/^(:where\(\.hhv-venue|\.hhv-venue|body\.hhv-venue|\.hhv-adv)/', $s ) ) continue;
 			if ( preg_match( '/\.hhv-cards?\b|\.hhv-card[_-]/', $s ) ) { $keep[ "CARD $s { $body }" ] = 1; continue; }
 			if ( in_array( $s, array( ':root', 'body', 'html' ), true ) ) {

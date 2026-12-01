@@ -341,9 +341,11 @@ function hhv_sponsor_to_free( $post_id ) {
 /** Refund / cancelled paid invoice: keep the listing published (GeoDirectory would make it a draft), end placements, Free package. */
 foreach ( array( 'refunded' => 'refunded', 'cancel' => 'invoice cancelled' ) as $hhv_key => $hhv_why ) {
 	add_filter( "geodir_pricing_{$hhv_key}_package_update_post_data", function ( $data, $post_id ) use ( $hhv_why ) {
-		if ( 'gd_place' === get_post_type( $post_id ) && 'publish' === get_post_status( $post_id ) ) {
-			unset( $data['post_status'] ); // Only published listings are protected (an unpublished new listing can stay unpublished).
-			$GLOBALS['hhv_sponsor_keep'][ (int) $post_id ] = $hhv_why;
+		if ( 'gd_place' === get_post_type( $post_id ) ) {
+			if ( 'publish' === get_post_status( $post_id ) ) {
+				unset( $data['post_status'] ); // Only published listings are protected (an unpublished new listing can stay unpublished).
+			}
+			$GLOBALS['hhv_sponsor_keep'][ (int) $post_id ] = $hhv_why; // Placements end + Free package for every listing (0.2.37: drafts too).
 		}
 		return $data;
 	}, 10, 2 );
@@ -369,6 +371,18 @@ add_filter( 'geodir_pricing_skip_post_expire', function ( $skip, $gd_post ) {
 	}
 	return $skip;
 }, 10, 2 );
+
+/**
+ * Dropping to Free never publishes a listing (found in the live $1 test 2026-12-01: GeoDirectory's downgrade publishes any
+ * listing that isn't published, so a draft or a paused/closed listing would reappear). Only "expired" listings come back.
+ */
+add_filter( 'geodir_pricing_downgrade_post_data', function ( $data, $gd_post ) {
+	$status = is_object( $gd_post ) && ! empty( $gd_post->ID ) ? get_post_status( $gd_post->ID ) : '';
+	if ( isset( $data['post_status'] ) && $status && 'gd-expired' !== $status ) {
+		unset( $data['post_status'] );
+	}
+	return $data;
+}, 20, 2 );
 
 /** Renewal paid: GetPaid has now moved the next charge date forward, so Sponsor until follows it. */
 add_action( 'getpaid_subscription_renewed', function ( $subscription ) {

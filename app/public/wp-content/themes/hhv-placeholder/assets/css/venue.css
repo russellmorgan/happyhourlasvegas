@@ -104,3 +104,72 @@
 .hhv-venue .hhv-plan__terms { font-size: 14px; color: var(--hhv-teal); }
 .hhv-venue .hhv-checkout-terms { margin: 12px 0 0; font-size: 15px; text-align: center; color: var(--hhv-teal); }
 .hhv-venue .hhv-plan__terms a, .hhv-venue .hhv-checkout-terms a { color: inherit; text-decoration: underline; }
+
+/* ---------- Dark zones (0.2.37, Andrew 2026-12-01): GetPaid invoice list + subscriptions, UsersWP account section.
+   These sit straight on the teal page (no cream card), so: cream text, subtle cream row lines, gold links, gold buttons,
+   Cancel stays red. Cream cards (checkout, receipt, login, claim, Your listings) keep their teal text. ---------- */
+.hhv-venue :is(.wpinv-history-class, .getpaid-subscriptions, .uwp-account-class) { color: var(--hhv-cream); --bs-body-color: var(--hhv-cream); --bs-secondary-color: var(--text-on-dark-muted); --bs-emphasis-color: var(--hhv-cream); } /* GetPaid's own table rule colors cells with --bs-body-color (!important) */
+.hhv-venue :is(.wpinv-history-class, .getpaid-subscriptions, .uwp-account-class) :is(h1, h2, h3, h4, h5, .h4, p, th, td, label, small, .form-text, .nobr) { color: var(--hhv-cream) !important; }
+.hhv-venue :is(.wpinv-history-class, .getpaid-subscriptions) :is(h2, .h4) { font-family: var(--font-display); font-weight: 400; text-transform: uppercase; font-size: clamp(26px, 4vw, 32px); line-height: 1.05; margin: 0 0 12px; }
+.hhv-venue .getpaid-subscriptions h2:not(:first-child) { margin-top: 32px; }
+/* Tables */
+.hhv-venue :is(.wpinv-history-class, .getpaid-subscriptions) .table { --bs-table-bg: transparent; --bs-table-color: var(--hhv-cream); --bs-table-striped-bg: rgba(239, 227, 196, .05); --bs-table-striped-color: var(--hhv-cream); --bs-table-hover-bg: rgba(239, 227, 196, .08); --bs-table-hover-color: var(--hhv-cream); --bs-table-border-color: rgba(239, 227, 196, .18); color: var(--hhv-cream); border: 0 !important; margin-bottom: 18px; }
+.hhv-venue :is(.wpinv-history-class, .getpaid-subscriptions) .table > :not(caption) > * > * { background-color: transparent !important; color: var(--hhv-cream) !important; border-width: 0 0 1px !important; border-style: solid !important; border-color: rgba(239, 227, 196, .18) !important; box-shadow: none !important; padding: 12px 10px !important; vertical-align: top; }
+.hhv-venue :is(.wpinv-history-class, .getpaid-subscriptions) .table-striped > tbody > tr:nth-of-type(odd) > * { background-color: rgba(239, 227, 196, .05) !important; }
+.hhv-venue :is(.wpinv-history-class, .getpaid-subscriptions) :is(thead, tfoot) th { font-family: var(--font-label); font-weight: 600 !important; text-transform: uppercase; letter-spacing: .05em; font-size: 13px; color: var(--hhv-gold) !important; overflow-wrap: normal; hyphens: none; }
+.hhv-venue :is(.wpinv-history-class, .getpaid-subscriptions) thead th { border-bottom-color: var(--rule-gold) !important; }
+.hhv-venue .getpaid-subscriptions tbody th { font-family: var(--font-label); text-transform: uppercase; letter-spacing: .05em; font-size: 13px; color: var(--hhv-gold) !important; width: 38%; }
+.hhv-venue .getpaid-subscriptions tfoot { display: none; } /* repeats the header row */
+.hhv-venue :is(.wpinv-history-class, .getpaid-subscriptions) { overflow-x: auto; }
+.hhv-venue :is(.wpinv-history-class, .getpaid-subscriptions) .getpaid-item-recurring-period { color: var(--text-on-dark-muted) !important; }
+/* Status badges: Paid / Active stay green; "Pending payment" becomes a cream outline */
+.hhv-venue :is(.wpinv-history-class, .getpaid-subscriptions) .badge.bg-dark { background: transparent !important; color: var(--hhv-cream) !important; box-shadow: inset 0 0 0 1px var(--hhv-cream); white-space: normal; }
+/* Links */
+.hhv-venue :is(.wpinv-history-class, .getpaid-subscriptions, .uwp-account-class) a:not(.btn) { color: var(--hhv-gold) !important; text-decoration: underline; text-underline-offset: 3px; }
+.hhv-venue :is(.wpinv-history-class, .getpaid-subscriptions, .uwp-account-class) a:not(.btn):hover { color: var(--hhv-cream) !important; }
+/* Buttons: HHV gold; Cancel red */
+.hhv-venue :is(.wpinv-history-class, .getpaid-subscriptions, .uwp-account-class) .btn:not(.btn-danger):not(.btn-close):not(.uwp-banner-change-icon),
+.hhv-venue :is(.wpinv-history-class, .getpaid-subscriptions, .uwp-account-class) input[type="submit"] { background: var(--hhv-gold) !important; color: var(--hhv-teal) !important; border: 0 !important; border-radius: var(--radius-sm) !important; font-family: var(--font-label); font-weight: 600; text-transform: uppercase; letter-spacing: .08em; font-size: 14px; line-height: 1.2; padding: 10px 16px !important; text-decoration: none !important; box-shadow: none !important; }
+.hhv-venue :is(.wpinv-history-class, .getpaid-subscriptions, .uwp-account-class) .btn:not(.btn-danger):not(.btn-close):not(.uwp-banner-change-icon):hover,
+.hhv-venue :is(.wpinv-history-class, .getpaid-subscriptions, .uwp-account-class) input[type="submit"]:hover { background: var(--hhv-gold-deep) !important; color: var(--hhv-cream) !important; }
+.hhv-venue :is(.wpinv-history-class, .getpaid-subscriptions, .uwp-account-class) .btn-danger { background: var(--hhv-heart) !important; color: #fff !important; border: 0 !important; border-radius: var(--radius-sm) !important; font-family: var(--font-label); font-weight: 600; text-transform: uppercase; letter-spacing: .08em; font-size: 14px; padding: 10px 16px !important; }
+.hhv-venue .getpaid-subscriptions .form-text .btn { margin: 0 8px 8px 0; }
+/* UsersWP account section: no white boxes, cream menu, gold for the page you're on */
+.hhv-venue .uwp-account-class { --bs-light-rgb: 28, 54, 59; --bs-tertiary-bg: transparent; --bs-card-bg: transparent; } /* the kit paints .bg-light from --bs-light-rgb (!important) */
+.hhv-venue .uwp-account-class :is(.bg-light, .card, .card-body, .navbar-light) { background: transparent !important; box-shadow: none !important; }
+.hhv-venue .uwp-account-class .nav-link { color: var(--hhv-cream) !important; text-decoration: none !important; }
+.hhv-venue .uwp-account-class .nav-link.active, .hhv-venue .uwp-account-class .nav-link:hover { color: var(--hhv-gold) !important; }
+.hhv-venue .uwp-account-class .nav-link i, .hhv-venue .uwp-account-class .nav-link svg { color: inherit !important; }
+.hhv-venue .uwp-account-class .uwp-banner-change-icon { background: var(--hhv-cream) !important; color: var(--hhv-teal) !important; border: 0 !important; }
+.hhv-venue .uwp-account-class .form-control::placeholder { color: var(--text-on-light-muted); }
+/* Receipt (cream card): "Invoice History" was Bootstrap yellow; now the teal outline button */
+.hhv-venue .wpinv-receipt .btn-warning { background: transparent !important; color: var(--hhv-teal) !important; border: 1.5px solid var(--hhv-teal) !important; border-radius: var(--radius-sm) !important; font-family: var(--font-label); font-weight: 600; text-transform: uppercase; letter-spacing: .08em; }
+@media (max-width: 600px) { /* phones: tighter tables so every column fits */
+	.hhv-venue :is(.wpinv-history-class, .getpaid-subscriptions) .table > :not(caption) > * > * { padding: 10px 5px !important; font-size: 14px; }
+	.hhv-venue :is(.wpinv-history-class, .getpaid-subscriptions) :is(thead, tfoot) th { font-size: 11px; letter-spacing: .03em; }
+	.hhv-venue :is(.wpinv-history-class, .getpaid-subscriptions) .table .btn { padding: 7px 9px !important; font-size: 12px; letter-spacing: .04em; }
+	.hhv-venue .getpaid-subscriptions tbody th { width: 40%; }
+	/* List tables (invoices, subscriptions, related invoices) become stacked rows with gold labels, buttons underneath. */
+	.hhv-venue :is(.wpinv-history-class table, .getpaid-subscriptions table.table-striped, .getpaid-subscriptions table:has(.subscription-invoice-field-invoice)) :is(thead, tfoot) { display: none; }
+	.hhv-venue :is(.wpinv-history-class table, .getpaid-subscriptions table.table-striped, .getpaid-subscriptions table:has(.subscription-invoice-field-invoice)) :is(tbody, tr, td) { display: block; width: auto !important; }
+	.hhv-venue :is(.wpinv-history-class table, .getpaid-subscriptions table.table-striped, .getpaid-subscriptions table:has(.subscription-invoice-field-invoice)) tr { padding: 10px 0; border-bottom: 1px solid rgba(239, 227, 196, .18); }
+	.hhv-venue :is(.wpinv-history-class table, .getpaid-subscriptions table.table-striped, .getpaid-subscriptions table:has(.subscription-invoice-field-invoice)) .table > :not(caption) > * > *,
+	.hhv-venue :is(.wpinv-history-class, .getpaid-subscriptions) :is(table.table-striped, table:has(.subscription-invoice-field-invoice), .getpaid-user-invoices) td { border: 0 !important; padding: 3px 0 !important; text-align: left !important; background: transparent !important; }
+	.hhv-venue :is(.wpinv-history-class, .getpaid-subscriptions) td::before { display: inline-block; min-width: 96px; font-family: var(--font-label); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; font-size: 12px; color: var(--hhv-gold); }
+	.hhv-venue .wpinv-history-class td.invoice-number::before { content: "Invoice"; }
+	.hhv-venue .wpinv-history-class td.created-date::before { content: "Created"; }
+	.hhv-venue .wpinv-history-class td.payment-date::before { content: "Paid"; }
+	.hhv-venue .wpinv-history-class td.invoice-status::before { content: "Status"; }
+	.hhv-venue .wpinv-history-class td.invoice-total::before { content: "Total"; }
+	.hhv-venue .getpaid-subscriptions table.table-striped td:nth-child(1)::before { content: "Subscription"; }
+	.hhv-venue .getpaid-subscriptions table.table-striped td:nth-child(2)::before { content: "Amount"; }
+	.hhv-venue .getpaid-subscriptions table.table-striped td:nth-child(3)::before { content: "Next payment"; }
+	.hhv-venue .getpaid-subscriptions table.table-striped td:nth-child(4)::before { content: "Status"; }
+	.hhv-venue .getpaid-subscriptions table:has(.subscription-invoice-field-invoice) td:nth-child(1)::before { content: "Invoice"; }
+	.hhv-venue .getpaid-subscriptions table:has(.subscription-invoice-field-invoice) td:nth-child(2)::before { content: "Type"; }
+	.hhv-venue .getpaid-subscriptions table:has(.subscription-invoice-field-invoice) td:nth-child(3)::before { content: "Date"; }
+	.hhv-venue .getpaid-subscriptions table:has(.subscription-invoice-field-invoice) td:nth-child(4)::before { content: "Status"; }
+	.hhv-venue .getpaid-subscriptions table:has(.subscription-invoice-field-invoice) td:nth-child(5)::before { content: "Total"; }
+	.hhv-venue :is(.wpinv-history-class, .getpaid-subscriptions) td :is(.btn) { display: inline-block; width: auto !important; margin: 8px 8px 0 0 !important; }
+	.hhv-venue :is(.wpinv-history-class, .getpaid-subscriptions) .table-striped > tbody > tr:nth-of-type(odd) > * { background-color: transparent !important; }
+}
