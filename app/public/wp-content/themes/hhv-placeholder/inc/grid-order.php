@@ -80,3 +80,29 @@ add_action( 'save_post_gd_place', function ( $id, $post ) {
 	}
 	hhv_grid_date_set( $id );
 }, 10, 2 );
+
+/**
+ * GeoDirectory data requests (wp-json, 0.2.43): GeoDirectory reads a listing query's sort setting as text and crashed
+ * (strtolower on an array) on our list-style grid order, so /wp-json/wp/v2/pages/8810 + 8811 (browse tiles) gave a
+ * server error. Hand GeoDirectory text instead ('' = no GeoDirectory sort), and put our own ORDER BY back afterwards,
+ * so the order and counts stay exactly the same. Runs first (priority 1), before GeoDirectory's add-ons read it.
+ */
+function hhv_geodir_rest_orderby_store( $q, $set = null ) {
+	static $keep = array();
+	$k = spl_object_id( $q );
+	if ( null !== $set ) {
+		$keep[ $k ] = $set;
+	}
+	return $keep[ $k ] ?? null;
+}
+add_filter( 'geodir_rest_posts_order_sort_by_key', function ( $sort_by, $orderby, $post_type, $wp_query ) {
+	if ( is_array( $sort_by ) && is_object( $wp_query ) ) {
+		hhv_geodir_rest_orderby_store( $wp_query, (string) $orderby );
+		return '';
+	}
+	return $sort_by;
+}, 1, 4 );
+add_filter( 'geodir_posts_order_by_sort', function ( $orderby, $sort_by, $table, $wp_query ) {
+	$keep = is_object( $wp_query ) ? hhv_geodir_rest_orderby_store( $wp_query ) : null;
+	return null !== $keep ? $keep : $orderby;
+}, 99, 4 );
