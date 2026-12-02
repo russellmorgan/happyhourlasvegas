@@ -1,0 +1,12 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "hhv/landing-more",
+	"title": "Landing: Next round",
+	"description": "Two happy hours to try next (nearby for locations, a related vibe or menu for the others) + the Featured card slot.",
+	"category": "hhv",
+	"icon": "star-filled",
+	"usesContext": [ "postId" ],
+	"supports": { "html": false, "multiple": false },
+	"render": "file:./render.php"
+}

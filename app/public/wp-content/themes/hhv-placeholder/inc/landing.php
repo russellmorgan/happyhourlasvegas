@@ -2,7 +2,7 @@
 /**
  * Destination landing pages (template page-landing) and GeoDirectory archives/search in the same look.
  *
- * Blocks: hhv/landing-hero, hhv/venue-grid, hhv/area-directory, hhv/keep-browsing. They all read hhv_landing_context(),
+ * Blocks: hhv/landing-hero, hhv/landing-picks, hhv/venue-grid (+ hhv/area-directory on GD archives). They all read hhv_landing_context(),
  * which is the landing page's settings (hhv_landing()) or, on a GD category/tag archive or GD search, a stand-in built
  * from the queried term. Data setup: tools/landings-setup.php.
  *
@@ -317,4 +317,341 @@ function hhv_landing_url( $params ) {
 		$base = null === $v || '' === $v ? remove_query_arg( $k, $base ) : add_query_arg( $k, rawurlencode( $v ), $base );
 	}
 	return $base . '#listings';
+}
+
+/* ---------- Landing page content: one FAQ look + live FAQ counts (theme 0.2.40) ---------- */
+
+/** Is this the front end of a landing page (template page-landing)? */
+function hhv_is_landing_page() {
+	return ! is_admin() && is_singular( 'page' ) && 'page-landing' === get_page_template_slug( get_queried_object_id() );
+}
+
+/**
+ * [hhv_count noun='happy hour'] = the same live count the landing hero shows, e.g. "44 happy hours" (the noun gets an
+ * "s" unless the count is 1). Used inside landing FAQs, both the visible text and the FAQ code (JSON), so the FAQ
+ * always matches the hero. Single quotes keep the FAQ code valid JSON.
+ */
+add_shortcode( 'hhv_count', function ( $atts ) {
+	static $counts = array();
+	$atts = shortcode_atts( array( 'noun' => 'happy hour' ), $atts );
+	$id   = (int) get_the_ID();
+	if ( ! $id || 'page' !== get_post_type( $id ) ) {
+		return '';
+	}
+	if ( ! isset( $counts[ $id ] ) ) {
+		$l             = hhv_landing( $id );
+		$l['mode']     = 'page';
+		$counts[ $id ] = ( $l['areas'] || $l['tags'] ) ? hhv_landing_stats( $l )['count'] : 0;
+	}
+	$n = $counts[ $id ];
+	return esc_html( number_format_i18n( $n ) . ' ' . $atts['noun'] . ( 1 === $n ? '' : 's' ) );
+} );
+
+/**
+ * Landing pages show only their FAQ from the page content (0.2.42, Andrew): the FAQ group (.hhv-faq), Rank Math FAQ
+ * blocks (+ a heading right above one), and the FAQ code (Custom HTML blocks with JSON-LD). Guide text between the
+ * listings and the FAQ is hidden on the site only; the words stay in the page editor untouched. Runs before do_blocks.
+ */
+add_filter( 'the_content', function ( $content ) {
+	if ( ! hhv_is_landing_page() ) {
+		return $content;
+	}
+	$blocks = array_values( array_filter( parse_blocks( $content ), fn( $b ) => $b['blockName'] ) );
+	$keep   = array();
+	foreach ( $blocks as $i => $b ) {
+		$n    = $b['blockName'];
+		$next = $blocks[ $i + 1 ]['blockName'] ?? '';
+		if ( ( 'core/group' === $n && false !== strpos( $b['attrs']['className'] ?? '', 'hhv-faq' ) )
+			|| 'rank-math/faq-block' === $n
+			|| ( 'core/heading' === $n && 'rank-math/faq-block' === $next )
+			|| ( 'core/html' === $n && false !== strpos( $b['innerHTML'], 'application/ld+json' ) ) ) {
+			$keep[] = $b;
+		}
+	}
+	return serialize_blocks( $keep );
+}, 8 );
+
+// Rank Math FAQ blocks on landings get the same open/close look as the other landing FAQs (the FAQ code Rank Math
+// prints in the page head is unchanged).
+add_filter( 'render_block_rank-math/faq-block', function ( $html, $block ) {
+	if ( ! hhv_is_landing_page() || empty( $block['attrs']['questions'] ) ) {
+		return $html;
+	}
+	$out = '';
+	foreach ( $block['attrs']['questions'] as $q ) {
+		if ( isset( $q['visible'] ) && ! $q['visible'] ) {
+			continue;
+		}
+		$out .= '<details class="wp-block-details"><summary>' . esc_html( wp_strip_all_tags( $q['title'] ?? '' ) ) . '</summary>'
+			. wpautop( wp_kses_post( $q['content'] ?? '' ) ) . '</details>';
+	}
+	return $out ? '<div class="hhv-faq hhv-faq--rm">' . $out . '</div>' : $html;
+}, 10, 2 );
+
+/**
+ * Location area buttons (since 0.2.41 under the Featured row, in the same row as the vibe/menu area buttons):
+ * children of the landing's area ("Neighborhoods in X"), or for a leaf like a casino its parent + siblings ("More in X"),
+ * or for a group page its areas ("Included"). Returns array( 'title' => label, 'terms' => WP_Term[], 'current' => term ID ).
+ */
+function hhv_landing_area_links( $l ) {
+	$out = array( 'title' => '', 'terms' => array(), 'current' => 1 === count( $l['areas'] ) ? $l['areas'][0] : 0 );
+	if ( 'location' !== $l['type'] || 'search' === $l['mode'] ) {
+		return $out;
+	}
+	$terms = array_filter( array_map( fn( $id ) => get_term( $id, 'gd_placecategory' ), $l['areas'] ), fn( $t ) => $t instanceof WP_Term );
+	if ( 1 === count( $terms ) ) {
+		$term = reset( $terms );
+		$kids = get_terms( array( 'taxonomy' => 'gd_placecategory', 'parent' => $term->term_id, 'hide_empty' => true ) );
+		if ( $kids ) {
+			$out['title'] = 'Neighborhoods in ' . $term->name;
+			$out['terms'] = $kids;
+		} elseif ( $term->parent ) {
+			$parent       = get_term( $term->parent, 'gd_placecategory' );
+			$out['title'] = 'More in ' . $parent->name;
+			$out['terms'] = array_merge( array( $parent ), get_terms( array( 'taxonomy' => 'gd_placecategory', 'parent' => $parent->term_id, 'hide_empty' => true ) ) );
+		}
+	} elseif ( $terms ) {
+		$out['title'] = 'Included';
+		$out['terms'] = array_values( $terms );
+	}
+	return $out;
+}
+
+/* ---------- Hero photo: speed + SEO (0.2.42) ---------- */
+
+/** Sizes hint for the hero photo: half the page width on computers, never shown on phones (800px and under). */
+const HHV_HERO_SIZES = '(min-width: 1280px) 540px, calc(50vw - 60px)';
+
+/**
+ * Right-sized copies of an uploaded photo that already exist on disk (WordPress/GeoDirectory sizes "name-WxH.ext" with
+ * the same shape, never bigger than the original) and their WebP twins ("name.webp" or "name.ext.webp").
+ * Returns array( 'w', 'h', 'img' => srcset list, 'webp' => srcset list ) or null when the file isn't in uploads.
+ */
+function hhv_image_sources( $url ) {
+	static $cache = array();
+	if ( isset( $cache[ $url ] ) ) {
+		return $cache[ $url ];
+	}
+	$up   = wp_get_upload_dir();
+	$base = preg_replace( '#^https?:#', '', $up['baseurl'] );
+	$rel  = strpos( preg_replace( '#^https?:#', '', $url ), $base ) === 0 ? substr( preg_replace( '#^https?:#', '', $url ), strlen( $base ) ) : '';
+	$path = $rel ? $up['basedir'] . $rel : '';
+	$size = $path && is_file( $path ) ? @getimagesize( $path ) : false; // phpcs:ignore WordPress.PHP.NoSilencedErrors
+	if ( ! $size ) {
+		return $cache[ $url ] = null;
+	}
+	list( $w, $h ) = $size;
+	$info  = pathinfo( $path );
+	$files = array( $w => $path );
+	foreach ( (array) glob( $info['dirname'] . '/' . glob_escape( $info['filename'] ) . '-*x*.' . $info['extension'] ) as $f ) {
+		if ( preg_match( '/-(\d+)x(\d+)\.[a-z]+$/i', $f, $m ) && (int) $m[1] < $w && (int) $m[1] >= 300 && abs( $m[1] / $m[2] - $w / $h ) < 0.02 ) {
+			$files[ (int) $m[1] ] = $f;
+		}
+	}
+	ksort( $files );
+	$to_url = fn( $f ) => $up['baseurl'] . substr( $f, strlen( $up['basedir'] ) );
+	$img    = array();
+	$webp   = array();
+	foreach ( $files as $fw => $f ) {
+		$img[] = $to_url( $f ) . " {$fw}w";
+		$pi    = pathinfo( $f );
+		foreach ( array( $pi['dirname'] . '/' . $pi['filename'] . '.webp', $f . '.webp' ) as $wf ) {
+			if ( 'webp' !== strtolower( $pi['extension'] ) && is_file( $wf ) ) {
+				$webp[] = $to_url( $wf ) . " {$fw}w";
+				break;
+			}
+		}
+	}
+	return $cache[ $url ] = array( 'w' => $w, 'h' => $h, 'img' => $img, 'webp' => count( $webp ) === count( $img ) ? $webp : array() );
+}
+if ( ! function_exists( 'glob_escape' ) ) {
+	/** Escapes glob wildcards in a file name. */
+	function glob_escape( $s ) {
+		return preg_replace( '/([*?\[\]])/', '[$1]', $s );
+	}
+}
+
+/**
+ * The hero photo: never lazy (skip-lazy for EWWW), fetchpriority high, srcset/sizes + WebP, width/height set.
+ * Phones (800px and under, where the photo is hidden) get a 1px placeholder source, so they never download it.
+ */
+function hhv_hero_picture( $url, $alt = '', $label = '' ) {
+	$src   = hhv_image_sources( $url );
+	$blank = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+	$html  = '<picture><source media="(max-width: 800px)" srcset="' . $blank . '">';
+	if ( $src && $src['webp'] ) {
+		$html .= '<source type="image/webp" srcset="' . esc_attr( implode( ', ', $src['webp'] ) ) . '" sizes="' . esc_attr( HHV_HERO_SIZES ) . '">';
+	}
+	$html .= sprintf(
+		'<img src="%s"%s%s alt="%s" class="skip-lazy" data-skip-lazy="1" fetchpriority="high" decoding="async"></picture>',
+		esc_url( $url ),
+		$src ? ' srcset="' . esc_attr( implode( ', ', $src['img'] ) ) . '" sizes="' . esc_attr( HHV_HERO_SIZES ) . '"' : '',
+		$src ? sprintf( ' width="%d" height="%d"', $src['w'], $src['h'] ) : '',
+		esc_attr( $alt )
+	);
+	return '<span class="hhv-img">' . $html . ( $label ? '<span class="hhv-img__label">' . esc_html( $label ) . '</span>' : '' ) . '</span>';
+}
+
+/** Hero photo alt text: "[Venue] happy hour at [casino or area]" from the listing data. */
+function hhv_hero_alt( $v ) {
+	$place = $v['hood'] ?: $v['area'];
+	return html_entity_decode( $v['name'], ENT_QUOTES ) . ' happy hour' . ( $place ? ' at ' . html_entity_decode( $place->name, ENT_QUOTES ) : '' );
+}
+
+/** The landing hero's featured venue ID (same pick the hero shows), cached per request. */
+function hhv_landing_hero_venue( $l ) {
+	static $cache = array();
+	$key = $l['id'] ?: 'archive';
+	if ( ! array_key_exists( $key, $cache ) ) {
+		$cache[ $key ] = 'search' === $l['mode'] ? 0 : hhv_landing_featured( $l, hhv_landing_picks( $l ) );
+	}
+	return $cache[ $key ];
+}
+
+// Preload the hero photo on computers only (phones never show it).
+add_action( 'wp_head', function () {
+	if ( ! hhv_is_landing_page() ) {
+		return;
+	}
+	$l = hhv_landing_context();
+	$v = $l ? hhv_venue( hhv_landing_hero_venue( $l ) ?: 0 ) : null;
+	if ( ! $v || ! $v['image'] ) {
+		return;
+	}
+	$src = hhv_image_sources( $v['image'] );
+	$set = $src ? ( $src['webp'] ?: $src['img'] ) : array();
+	printf(
+		'<link rel="preload" as="image" href="%s"%s media="(min-width: 801px)" fetchpriority="high">' . "\n",
+		esc_url( $v['image'] ),
+		$set ? ' imagesrcset="' . esc_attr( implode( ', ', $set ) ) . '" imagesizes="' . esc_attr( HHV_HERO_SIZES ) . '"' . ( $src['webp'] ? ' type="image/webp"' : '' ) : ''
+	);
+}, 2 );
+
+/* ---------- "Next round" on landing pages (0.2.42) ---------- */
+
+/**
+ * Next round for a landing: two "go next" cards + the Featured card slot, the same component as on listing pages.
+ * - Featured slot: the running paid "Listing pages: Featured card" listing (nearest to the page's spots on a location
+ *   page, rotating by page on vibe/menu pages); none = "Our pick" from the editorial pool (unpaid Featured-card ticks +
+ *   homepage picks), rotating by page. Never a venue already in the hero or the Our picks row.
+ * - Location page: the 2 nearest happy hours just OUTSIDE the page (nearest to the middle of its spots), from 2
+ *   different places when possible. Link: all happy hours in the first card's place.
+ * - Vibe/menu page: the most related other page of the same type (menu -> menu, vibe -> vibe; most spots in common),
+ *   its first 2 spots (grid order) that aren't on this page. Link: that page.
+ * Placeholder map pins (one point shared by 3+ venues in different areas) are left out of "nearest".
+ * Cached 12 hours per page (works on cached pages; Cloudflare purges refresh it).
+ * Returns array( 'cards' => ids, 'featured' => id|0, 'link' => array( url, text ) | null ).
+ */
+function hhv_landing_more( $l ) {
+	if ( 'page' !== $l['mode'] || hhv_landing_is_empty( $l ) ) {
+		return array( 'cards' => array(), 'featured' => 0, 'link' => null );
+	}
+	$key = 'hhv_lmore_v3_' . $l['id'];
+	$hit = get_transient( $key );
+	if ( is_array( $hit ) ) {
+		return $hit;
+	}
+	$in     = hhv_landing_venue_ids( $l );
+	$top    = array_filter( array_merge( hhv_landing_picks( $l ), array( (int) hhv_landing_hero_venue( $l ) ) ) );
+	$points = array_filter( hhv_venue_points(), fn( $p ) => $p[0] > 35.8 && $p[0] < 36.5 && $p[1] > -115.5 && $p[1] < -114.7 ); // Vegas only (skips placeholder pins).
+	// Placeholder pins: one spot shared by 3+ venues in different areas (e.g. 13 venues on one Downtown point) is not real.
+	$spots = array();
+	foreach ( $points as $id => $p ) {
+		$v = hhv_venue( $id );
+		$spots[ $p[0] . ',' . $p[1] ][ $id ] = $v && $v['area'] ? $v['area']->term_id : 0;
+	}
+	foreach ( $spots as $ids ) {
+		if ( count( $ids ) >= 3 && count( array_unique( $ids ) ) > 1 ) {
+			$points = array_diff_key( $points, $ids );
+		}
+	}
+	$mine   = array_intersect_key( $points, array_flip( $in ) );
+	$center = $mine ? array( array_sum( array_column( $mine, 0 ) ) / count( $mine ), array_sum( array_column( $mine, 1 ) ) / count( $mine ) ) : null;
+	$near   = function ( $ids ) use ( $points, $center ) {
+		$ids = array_values( array_intersect( array_map( 'intval', $ids ), array_keys( $points ) ) );
+		if ( ! $center ) {
+			return $ids;
+		}
+		$d = array();
+		foreach ( $ids as $id ) {
+			$d[ $id ] = ( $points[ $id ][0] - $center[0] ) ** 2 + ( ( $points[ $id ][1] - $center[1] ) * cos( deg2rad( $center[0] ) ) ) ** 2;
+		}
+		asort( $d );
+		return array_keys( $d );
+	};
+
+	// Featured slot.
+	$ticked = get_posts( array( 'post_type' => 'gd_place', 'post_status' => 'publish', 'posts_per_page' => -1, 'fields' => 'ids', 'meta_key' => 'hhv_sponsor', 'meta_value' => '1' ) );
+	$paid   = array_values( array_diff( array_filter( $ticked, 'hhv_sponsor_active' ), $top ) );
+	sort( $paid );
+	$featured = 0;
+	if ( $paid ) {
+		$featured = 'location' === $l['type'] ? ( $near( $paid )[0] ?? $paid[0] ) : $paid[ $l['id'] % count( $paid ) ];
+	} else {
+		$pool = array_values( array_diff( array_unique( array_merge( array_filter( $ticked, fn( $id ) => ! get_post_meta( $id, 'hhv_paid', true ) ), hhv_home_picks( -1 ) ) ), $top ) );
+		sort( $pool );
+		$featured = $pool ? $pool[ $l['id'] % count( $pool ) ] : 0;
+	}
+	$skip = array_merge( $in, $top, array( $featured ) );
+
+	$cards = array();
+	$link  = null;
+	if ( 'location' === $l['type'] ) {
+		$order = array_slice( $near( array_diff( array_keys( $points ), $skip ) ), 0, 12 );
+		$place = function ( $id ) {
+			$v = hhv_venue( $id );
+			return $v ? ( $v['hood'] ?: $v['area'] ) : null;
+		};
+		if ( $order ) {
+			$cards[] = $order[0];
+			$p0      = $place( $order[0] );
+			foreach ( array_slice( $order, 1 ) as $id ) { // Second card from a different place when one is close by.
+				$p = $place( $id );
+				if ( ! $p0 || ! $p || $p->term_id !== $p0->term_id ) {
+					$cards[] = $id;
+					break;
+				}
+			}
+			if ( count( $cards ) < 2 && isset( $order[1] ) ) {
+				$cards[] = $order[1];
+			}
+		}
+		foreach ( $cards as $c ) { // Link: all happy hours in the first card's place (else the second's) with 2+ spots.
+			$pl = $place( $c );
+			if ( ! $pl ) {
+				continue;
+			}
+			$url = hhv_area_url( $pl );
+			$n   = count( array_intersect( hhv_place_ids( $pl ), array_keys( hhv_venue_points() ) ) );
+			$ph  = hhv_place_phrase( $pl );
+			if ( ! is_wp_error( $url ) && $n > 1 ) {
+				$link = array( $url, sprintf( 'See all %d happy hours %s %s', $n, $ph[0], $ph[1] ) );
+				break;
+			}
+		}
+	} else {
+		$best = array();
+		foreach ( array_merge( hhv_landings( 'vibe' ), hhv_landings( 'menu' ) ) as $o ) { // Same type first (menu -> menu), then any.
+			if ( ! $o || $o['id'] === $l['id'] ) {
+				continue;
+			}
+			$o['mode'] = 'page';
+			$ids       = hhv_landing_venue_ids( $o );
+			$fresh     = array_values( array_diff( $ids, $skip ) );
+			if ( count( $ids ) < 3 || count( $fresh ) < 2 || count( $ids ) > 200 ) {
+				continue;
+			}
+			$score  = count( array_intersect( $ids, $in ) ) / sqrt( count( $ids ) * max( 1, count( $in ) ) ); // Most in common.
+			$best[] = array( ( $o['type'] === $l['type'] ? 1 : 0 ), $score, $o, $fresh );
+		}
+		usort( $best, fn( $a, $b ) => array( $b[0], $b[1] ) <=> array( $a[0], $a[1] ) );
+		if ( $best ) {
+			list( , , $o, $fresh ) = $best[0];
+			$cards = array_slice( $fresh, 0, 2 );
+			$link  = array( $o['url'], sprintf( 'See all %s (%d)', html_entity_decode( $o['title'], ENT_QUOTES ), count( hhv_landing_venue_ids( $o ) ) ) );
+		}
+	}
+	$out = array( 'cards' => $cards, 'featured' => (int) $featured, 'link' => $link );
+	set_transient( $key, $out, 12 * HOUR_IN_SECONDS );
+	return $out;
 }

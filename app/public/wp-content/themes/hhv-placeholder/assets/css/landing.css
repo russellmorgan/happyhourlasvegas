@@ -26,8 +26,11 @@
 .hhv-lhero__text { display: flex; flex-direction: column; justify-content: center; gap: 8px; }
 .hhv-lhero__text .hhv-lhero__eyebrow { margin: 0; }
 .hhv-lhero__intro { margin: 6px 0 0; font-size: 16px; line-height: 1.5; max-width: 60ch; }
-.hhv-lhero__feature { position: relative; display: block; min-height: 230px; border-radius: var(--radius-md); overflow: hidden; color: var(--hhv-cream); text-decoration: none; }
+/* Photo card = exactly the height of the text column (label, title, stats, intro); the photo fills it, cropped. */
+.hhv-lhero__feature { position: relative; display: block; min-height: 0; border-radius: var(--radius-md); overflow: hidden; color: var(--hhv-cream); text-decoration: none; }
 .hhv-lhero__feature .hhv-img { position: absolute; inset: 0; aspect-ratio: auto; height: 100%; }
+.hhv-lhero__feature picture { display: contents; }
+.hhv-lhero__feature .hhv-img img { width: 100%; height: 100%; object-fit: cover; object-position: center 45%; }
 .hhv-lhero__feature-text { position: absolute; inset: auto 0 0 0; z-index: 1; display: flex; flex-direction: column; gap: 2px; padding: 64px 12px 10px; background: var(--scrim-bottom); }
 .hhv-lhero__feature-name { font-family: var(--font-display); font-size: 30px; line-height: 1; text-transform: uppercase; }
 .hhv-lhero__feature:hover .hhv-lhero__feature-name { color: var(--hhv-gold); }
@@ -35,6 +38,9 @@
 /* Grid: area chips, count + filter bar, cards, pager */
 .hhv-vgrid { scroll-margin-top: 12px; padding-bottom: 32px; }
 .hhv-vgrid__chips { padding-bottom: 14px; }
+/* Location: link buttons full width, "All vibes" / "All menus" under them (computer and phone) */
+.hhv-vgrid__chips.has-filters { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.hhv-vgrid__chips.has-filters > nav { width: 100%; min-width: 0; }
 .hhv-vgrid__bar { border-block: 1px solid var(--rule-gold); }
 .hhv-vgrid__barin { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; padding-block: 12px; }
 .hhv-vgrid__count { margin: 0; font-size: 13px; }
@@ -54,7 +60,7 @@
 
 /* Guide text + FAQ (post content) on cream; hidden when the page has no editorial text */
 .hhv-landing__guide { padding-block: 28px 36px; }
-.hhv-landing__guide:not(:has(.wp-block-post-content > *)) { display: none; }
+.hhv-landing__guide:not(:has(.wp-block-post-content > :not(script))) { display: none; }
 .hhv-landing__guide .wp-block-post-content { display: flex; flex-direction: column; gap: 14px; }
 .hhv-landing__guide .wp-block-post-content > * { margin: 0; }
 .hhv-landing__guide p, .hhv-landing__guide li { font-size: 15px; line-height: 1.55; max-width: 80ch; }
@@ -64,6 +70,13 @@
 .hhv-landing__guide .hhv-faq > h2 { margin-bottom: 16px; }
 .hhv-landing__guide .hhv-faq .wp-block-details p { font-size: 14px; }
 .hhv-landing__guide .wp-block-details > summary { text-transform: uppercase; }
+/* One FAQ look on every landing: Rank Math FAQ blocks render as the same open/close rows (inc/landing.php); a plain
+   heading right above a FAQ ("Strip happy hour questions") looks like the FAQ heading; a second FAQ list joins the first */
+.hhv-landing__guide h2.wp-block-heading:not(.hhv-section-head):has(+ .hhv-faq),
+.hhv-landing__guide h3.wp-block-heading:has(+ .hhv-faq) { font-family: var(--font-display); font-weight: 400; font-size: clamp(26px, 3.4vw, 30px); line-height: 1.05; text-transform: uppercase; color: var(--hhv-teal); margin: 18px 0 2px; }
+.hhv-landing__guide .hhv-faq--rm { margin-top: 0; }
+.hhv-landing__guide .hhv-faq--rm .wp-block-details p { font-size: 14px; }
+.hhv-landing__guide .hhv-faq:not(.hhv-faq--rm) ~ .hhv-faq--rm { margin-top: -14px; }
 
 /* Area directory (vibe/menu): accordion on mobile, tabs + panel on desktop */
 .hhv-areadir { padding-block: 28px 32px; }
@@ -117,6 +130,7 @@
 	.hhv-vgrid__chips .hhv-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
 	.hhv-vgrid__chips .hhv-chip { white-space: nowrap; }
 	.hhv-vgrid__barin { flex-direction: column; align-items: stretch; }
+	.hhv-vgrid__chips.has-filters { align-items: stretch; }
 	.hhv-vgrid__filters { display: grid; grid-template-columns: 1fr 1fr; }
 	.hhv-select select { width: 100%; }
 	.hhv-vgrid__cards .hhv-img { aspect-ratio: 4 / 3; }

@@ -1,7 +1,8 @@
 <?php
 /**
  * Venue grid for a landing or GD archive: 12 per page (?pg=), filters as plain GET links/forms.
- * Location: "All vibes" / "All menus" selects (?vibe= / ?menu= landing slugs). Vibe/menu: area chips (?area= term slug).
+ * One button row under the Featured row: vibe/menu = area chips (?area= term slug); location = sub-area link chips +
+ * "All vibes" / "All menus" selects (?vibe= / ?menu= landing slugs).
  * GD search: the main query as GeoDirectory built it (its own paging).
  */
 $l = hhv_landing_context( $block );
@@ -43,38 +44,52 @@ $last  = min( $total, $current * $per_page );
 $count = $total ? sprintf( 'Showing listings %s–%s of %s', number_format_i18n( $first ), number_format_i18n( $last ), number_format_i18n( $total ) ) : 'No listings found.';
 ?>
 <section <?php echo get_block_wrapper_attributes( array( 'class' => 'hhv-vgrid', 'id' => 'listings' ) ); ?>>
-	<?php if ( in_array( $l['type'], array( 'vibe', 'menu' ), true ) ) : ?>
-		<?php $areas = hhv_landing_area_options( $l ); ?>
-		<?php if ( count( $areas ) > 1 ) : ?>
-			<nav class="hhv-wrap hhv-vgrid__chips" aria-label="Filter by area">
-				<ul class="hhv-chips hhv-chips--outline">
-					<?php
-					echo hhv_chip( 'All areas', hhv_landing_url( array( 'area' => null ) ), ! $f['area'] ); // phpcs:ignore WordPress.Security.EscapeOutput
-					foreach ( $areas as list( $t ) ) {
-						echo hhv_chip( $t->name, hhv_landing_url( array( 'area' => $t->slug ) ), $f['area'] && $f['area']->term_id === $t->term_id ); // phpcs:ignore WordPress.Security.EscapeOutput
-					}
-					?>
-				</ul>
-			</nav>
-		<?php endif; ?>
-	<?php endif; ?>
-
-	<div class="hhv-vgrid__bar">
-		<div class="hhv-wrap hhv-vgrid__barin">
-			<p class="hhv-vgrid__count" aria-live="polite"><?php echo esc_html( $count ); ?></p>
-			<?php if ( 'location' === $l['type'] && ! hhv_landing_is_empty( $l ) ) : ?>
-				<form class="hhv-vgrid__filters" method="get" action="<?php echo esc_url( strtok( wp_unslash( $_SERVER['REQUEST_URI'] ?? '/' ), '?' ) ); ?>#listings">
-					<?php
-					foreach ( array( 'vibe' => 'All vibes', 'menu' => 'All menus' ) as $k => $all ) :
-						$opts = hhv_landing_tag_options( $l, $k );
-						if ( ! $opts ) {
-							continue;
+	<?php
+	// ONE button row under the Featured row on every landing type (0.2.41): vibe/menu = area filter buttons; location = its
+	// sub-area / "More in" link buttons (moved out of the hero) + its vibe/menu filter selects.
+	$area_opts = in_array( $l['type'], array( 'vibe', 'menu' ), true ) ? hhv_landing_area_options( $l ) : array();
+	$links     = hhv_landing_area_links( $l );
+	$tag_opts  = array();
+	if ( 'location' === $l['type'] && ! hhv_landing_is_empty( $l ) ) {
+		foreach ( array( 'vibe', 'menu' ) as $k ) {
+			$o = hhv_landing_tag_options( $l, $k );
+			if ( $o ) {
+				$tag_opts[ $k ] = $o;
+			}
+		}
+	}
+	?>
+	<?php if ( count( $area_opts ) > 1 || $links['terms'] || $tag_opts ) : ?>
+		<div class="hhv-wrap hhv-vgrid__chips<?php echo $tag_opts ? ' has-filters' : ''; ?>">
+			<?php if ( count( $area_opts ) > 1 ) : ?>
+				<nav aria-label="Filter by area">
+					<ul class="hhv-chips hhv-chips--outline">
+						<?php
+						echo hhv_chip( 'All areas', hhv_landing_url( array( 'area' => null ) ), ! $f['area'] ); // phpcs:ignore WordPress.Security.EscapeOutput
+						foreach ( $area_opts as list( $t ) ) {
+							echo hhv_chip( $t->name, hhv_landing_url( array( 'area' => $t->slug ) ), $f['area'] && $f['area']->term_id === $t->term_id ); // phpcs:ignore WordPress.Security.EscapeOutput
 						}
 						?>
+					</ul>
+				</nav>
+			<?php elseif ( $links['terms'] ) : ?>
+				<nav aria-label="<?php echo esc_attr( $links['title'] ); ?>">
+					<ul class="hhv-chips hhv-chips--outline">
+						<?php
+						foreach ( $links['terms'] as $t ) {
+							echo hhv_chip( $t->name, hhv_area_url( $t ), $t->term_id === $links['current'] ); // phpcs:ignore WordPress.Security.EscapeOutput
+						}
+						?>
+					</ul>
+				</nav>
+			<?php endif; ?>
+			<?php if ( $tag_opts ) : ?>
+				<form class="hhv-vgrid__filters" method="get" action="<?php echo esc_url( strtok( wp_unslash( $_SERVER['REQUEST_URI'] ?? '/' ), '?' ) ); ?>#listings">
+					<?php foreach ( $tag_opts as $k => $opts ) : ?>
 						<label class="screen-reader-text" for="hhv-filter-<?php echo esc_attr( $k ); ?>">Filter by <?php echo esc_html( $k ); ?></label>
 						<span class="hhv-select">
 							<select id="hhv-filter-<?php echo esc_attr( $k ); ?>" name="<?php echo esc_attr( $k ); ?>">
-								<option value=""><?php echo esc_html( $all ); ?></option>
+								<option value=""><?php echo esc_html( 'vibe' === $k ? 'All vibes' : 'All menus' ); ?></option>
 								<?php foreach ( $opts as list( $m, $n ) ) : ?>
 									<?php $slug = get_post_field( 'post_name', $m['id'] ); ?>
 									<option value="<?php echo esc_attr( $slug ); ?>" <?php selected( $f[ $k ] && $f[ $k ]['id'] === $m['id'] ); ?>><?php echo esc_html( $m['label'] . " ($n)" ); ?></option>
@@ -85,6 +100,12 @@ $count = $total ? sprintf( 'Showing listings %s–%s of %s', number_format_i18n(
 					<button class="hhv-btn hhv-vgrid__go" type="submit">Filter</button>
 				</form>
 			<?php endif; ?>
+		</div>
+	<?php endif; ?>
+
+	<div class="hhv-vgrid__bar">
+		<div class="hhv-wrap hhv-vgrid__barin">
+			<p class="hhv-vgrid__count" aria-live="polite"><?php echo esc_html( $count ); ?></p>
 		</div>
 	</div>
 
