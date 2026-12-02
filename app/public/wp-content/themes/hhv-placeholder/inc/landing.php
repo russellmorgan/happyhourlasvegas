@@ -77,7 +77,9 @@ function hhv_landing_context( $block = null ) {
 		$l            = hhv_landing( $id );
 		$l['mode']    = 'page';
 		$l['heading'] = trim( preg_replace( '/\s+[-–]\s+(the strip|\d+ verified)$/iu', '', html_entity_decode( $l['title'], ENT_QUOTES ) ) );
-		$l['intro']   = get_post_field( 'post_excerpt', $id ); // All types (location too since 0.2.39); empty = nothing shown.
+		// Intro = the page excerpt. Location intros are off until switched on per page (meta hhv_show_intro = 1,
+		// e.g. wp post meta update ID hhv_show_intro 1) after their rewrite (~/hhv/intro-rewrite-list.md). Empty = nothing shown.
+		$l['intro']   = 'location' !== $l['type'] || get_post_meta( $id, 'hhv_show_intro', true ) ? get_post_field( 'post_excerpt', $id ) : '';
 		$l['term']    = null;
 		return $cache[ $key ] = $l;
 	}
