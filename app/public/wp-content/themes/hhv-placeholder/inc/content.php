@@ -136,3 +136,18 @@ add_action( 'init', function () {
 		register_block_pattern( "hhv/content-$slug", array( 'title' => $title, 'categories' => array( 'hhv' ), 'content' => $content ) );
 	}
 } );
+
+/* 404 pages are never indexed (Rank Math robots meta + core wp_robots, whichever prints the tag). */
+add_filter( 'rank_math/frontend/robots', function ( $robots ) {
+	if ( is_404() ) {
+		$robots['index'] = 'noindex';
+	}
+	return $robots;
+}, 20 );
+add_filter( 'wp_robots', function ( $robots ) {
+	if ( is_404() ) {
+		$robots['noindex'] = true;
+		unset( $robots['index'] );
+	}
+	return $robots;
+}, 20 );

@@ -38,8 +38,8 @@ if ( $post ) {
 } elseif ( is_search() ) {
 	$title = 'Search: ' . get_search_query();
 } elseif ( is_404() ) {
-	$title = 'Page not found';
-	$dek   = 'That page has moved on, or never existed. Try the search or head back to the listings.';
+	$title = 'Wrong turn off the Strip.';
+	$dek   = 'This page closed up or moved. Your next round is close by.';
 } elseif ( is_archive() || is_home() ) {
 	$title = is_home() ? 'Latest' : wp_strip_all_tags( get_the_archive_title() );
 	$dek   = wp_strip_all_tags( get_the_archive_description() );

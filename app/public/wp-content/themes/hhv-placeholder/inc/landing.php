@@ -10,7 +10,7 @@
  * vibe / menu (slug of a vibe / menu landing page).
  */
 
-// Vibe/menu landings show their intro (the excerpt) in the hero.
+// Every landing shows its intro (the page excerpt) in the hero.
 add_action( 'init', function () {
 	add_post_type_support( 'page', 'excerpt' );
 } );
@@ -77,7 +77,7 @@ function hhv_landing_context( $block = null ) {
 		$l            = hhv_landing( $id );
 		$l['mode']    = 'page';
 		$l['heading'] = trim( preg_replace( '/\s+[-–]\s+(the strip|\d+ verified)$/iu', '', html_entity_decode( $l['title'], ENT_QUOTES ) ) );
-		$l['intro']   = 'location' === $l['type'] ? '' : get_post_field( 'post_excerpt', $id );
+		$l['intro']   = get_post_field( 'post_excerpt', $id ); // All types (location too since 0.2.39); empty = nothing shown.
 		$l['term']    = null;
 		return $cache[ $key ] = $l;
 	}
@@ -215,23 +215,41 @@ function hhv_landing_filters() {
 	return $f;
 }
 
-/** Featured venue for a vibe/menu hero: the landing's pick, else the most recently updated venue with a photo. */
-function hhv_landing_featured( $l ) {
+/**
+ * Featured venue for a landing hero: the landing's own hero pick, else the first venue in grid order with a photo that
+ * is not in $exclude (the hero skips venues already in the Featured row, so one venue doesn't show three times;
+ * on small pages where that leaves none, it may reuse one).
+ */
+function hhv_landing_featured( $l, $exclude = array() ) {
 	if ( $l['featured'] && 'publish' === get_post_status( $l['featured'] ) && hhv_placement_active( $l['featured'] ) ) {
 		return $l['featured'];
 	}
-	foreach ( array_slice( hhv_landing_venue_ids( $l ), 0, 20 ) as $id ) {
+	foreach ( array_slice( array_values( array_diff( hhv_landing_venue_ids( $l ), $exclude ) ), 0, 20 ) as $id ) {
 		$v = hhv_venue( $id );
 		if ( $v && $v['image'] ) {
 			return $id;
 		}
 	}
-	return 0;
+	return $exclude ? hhv_landing_featured( $l ) : 0; // Small pages: a Featured row venue beats no photo.
 }
 
-/** "Our picks" on a landing: the three most recently updated venues with this page in "Featured on landing pages". */
-function hhv_landing_picks( $l ) {
-	if ( 'page' !== $l['mode'] ) {
+/** Most paid Featured spots on one landing page (the cash register sells at most this many per page). */
+const HHV_LANDING_PAID_MAX = 3;
+
+/**
+ * Featured row on a landing: up to 3 spots, paid placements first (gold "Featured" tag, max HHV_LANDING_PAID_MAX),
+ * then editorial picks fill the empty spots ("Our pick"). Each group in grid order. Expired paid listings drop out.
+ * Returns array of array( 'id' => venue ID, 'kind' => 'paid' | 'pick' ).
+ *
+ * Plug-in points (so later pieces fill this row without redoing it):
+ * - hhv_landing_featured_candidates( $ids, $l ): every venue that wants a spot on this page. Today = venues with this page
+ *   ticked in "Featured on landing pages" (hhv_picks). The venue checkbox picker (planned by Dec 20: venues choose their
+ *   3 pages, sold spots greyed out) writes the same hhv_picks field, so it needs no change here.
+ * - hhv_landing_featured_slots( $slots, $l ): the final 3 spots. The run of network slot (planned) fills an empty spot here,
+ *   never replacing a page's own paid or editorial spot.
+ */
+function hhv_landing_featured_slots( $l ) {
+	if ( 'page' !== ( $l['mode'] ?? '' ) ) {
 		return array();
 	}
 	$ids = get_posts( hhv_grid_order( array(
@@ -241,7 +259,47 @@ function hhv_landing_picks( $l ) {
 		'meta_query'     => array( array( 'key' => 'hhv_picks', 'value' => '"' . $l['id'] . '"', 'compare' => 'LIKE' ) ), // ACF stores a serialized array of string IDs.
 		'fields'         => 'ids',
 	) ) ); // Grid order (inc/grid-order.php), not the edit date.
-	return array_slice( array_values( array_filter( $ids, 'hhv_placement_active' ) ), 0, 3 ); // Expired paid listings drop out.
+	$ids   = array_values( array_filter( array_map( 'intval', (array) apply_filters( 'hhv_landing_featured_candidates', $ids, $l ) ), 'hhv_placement_active' ) );
+	$paid  = array_slice( array_values( array_filter( $ids, 'hhv_is_paid' ) ), 0, HHV_LANDING_PAID_MAX );
+	$slots = array();
+	foreach ( $paid as $id ) {
+		$slots[] = array( 'id' => $id, 'kind' => 'paid' );
+	}
+	foreach ( $ids as $id ) {
+		if ( count( $slots ) >= 3 ) {
+			break;
+		}
+		if ( ! hhv_is_paid( $id ) ) {
+			$slots[] = array( 'id' => $id, 'kind' => 'pick' );
+		}
+	}
+	return array_slice( (array) apply_filters( 'hhv_landing_featured_slots', $slots, $l ), 0, 3 );
+}
+
+/** Venue IDs in a landing's Featured row (see hhv_landing_featured_slots()). */
+function hhv_landing_picks( $l ) {
+	return wp_list_pluck( hhv_landing_featured_slots( $l ), 'id' );
+}
+
+/**
+ * Hero stats: array( 'count' => published listings on the landing, 'updated' => 'F j, Y' of the newest "Last checked"
+ * (hhv_last_verified) or edit date among them, '' when none ). Never today's date by default.
+ */
+function hhv_landing_stats( $l ) {
+	global $wpdb;
+	$ids = 'search' === $l['mode'] ? array() : hhv_landing_venue_ids( $l );
+	$out = array( 'count' => count( $ids ), 'updated' => '' );
+	if ( ! $ids ) {
+		return $out;
+	}
+	$in       = implode( ',', array_map( 'intval', $ids ) );
+	$edited   = (string) $wpdb->get_var( "SELECT MAX(post_modified) FROM {$wpdb->posts} WHERE ID IN ($in)" );
+	$verified = (string) $wpdb->get_var( "SELECT MAX(meta_value) FROM {$wpdb->postmeta} WHERE meta_key = 'hhv_last_verified' AND meta_value REGEXP '^[0-9]{8}$' AND post_id IN ($in)" );
+	$edited   = $edited ? substr( $edited, 0, 10 ) : '';
+	$verified = $verified ? substr( $verified, 0, 4 ) . '-' . substr( $verified, 4, 2 ) . '-' . substr( $verified, 6, 2 ) : '';
+	$newest   = max( $edited, $verified );
+	$out['updated'] = $newest ? mysql2date( 'F j, Y', $newest ) : '';
+	return $out;
 }
 
 /** Chip markup. */

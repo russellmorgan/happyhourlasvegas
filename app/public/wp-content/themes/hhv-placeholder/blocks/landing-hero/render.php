@@ -1,51 +1,62 @@
 <?php
 /**
- * Landing hero. Location: eyebrow, title, last update + verified listings, neighbourhood chips.
- * Vibe/menu: eyebrow, title, intro (page excerpt / term description) and the featured venue on the right.
+ * Landing hero, the same for every type (since 0.2.39): eyebrow, title, intro (page excerpt / term description, if any),
+ * "[N] happy hours · Updated [date]", optional sub-area chips (locations with sub-areas or siblings), and the featured
+ * venue photo card on the right (hidden on phones).
  */
 $l = hhv_landing_context( $block );
 if ( ! $l ) {
 	return;
 }
 $eyebrow = array( 'location' => 'Location', 'vibe' => 'Vibe', 'menu' => 'Menu', 'search' => 'Search' )[ $l['type'] ] ?? '';
-$ids     = 'search' === $l['mode'] ? array() : hhv_landing_venue_ids( $l );
+$stats   = hhv_landing_stats( $l );
 
-if ( 'location' === $l['type'] ) {
-	// Chips: children of the landing's area, or (for a leaf like a casino) its siblings, or (for a group page) its areas.
-	$chips = array();
-	$intro = '';
+// Chips (locations only): children of the landing's area, or (for a leaf like a casino) its siblings, or (for a group page) its areas.
+$chips      = array();
+$chip_title = '';
+if ( 'location' === $l['type'] && 'search' !== $l['mode'] ) {
 	$terms = array_filter( array_map( fn( $id ) => get_term( $id, 'gd_placecategory' ), $l['areas'] ), fn( $t ) => $t instanceof WP_Term );
 	if ( 1 === count( $terms ) ) {
-		$term  = reset( $terms );
-		$kids  = get_terms( array( 'taxonomy' => 'gd_placecategory', 'parent' => $term->term_id, 'hide_empty' => true ) );
+		$term = reset( $terms );
+		$kids = get_terms( array( 'taxonomy' => 'gd_placecategory', 'parent' => $term->term_id, 'hide_empty' => true ) );
 		if ( $kids ) {
-			$intro = 'Neighborhoods in ' . $term->name;
-			$chips = $kids;
+			$chip_title = 'Neighborhoods in ' . $term->name;
+			$chips      = $kids;
 		} elseif ( $term->parent ) {
-			$parent = get_term( $term->parent, 'gd_placecategory' );
-			$intro  = 'More in ' . $parent->name;
-			$chips  = array_merge( array( $parent ), get_terms( array( 'taxonomy' => 'gd_placecategory', 'parent' => $parent->term_id, 'hide_empty' => true ) ) );
+			$parent     = get_term( $term->parent, 'gd_placecategory' );
+			$chip_title = 'More in ' . $parent->name;
+			$chips      = array_merge( array( $parent ), get_terms( array( 'taxonomy' => 'gd_placecategory', 'parent' => $parent->term_id, 'hide_empty' => true ) ) );
 		}
 	} elseif ( $terms ) {
-		$intro = 'Included';
-		$chips = $terms;
+		$chip_title = 'Included';
+		$chips      = $terms;
 	}
-	$current = 1 === count( $l['areas'] ) ? $l['areas'][0] : 0;
-	$updated = $ids ? mysql2date( 'F j, Y', $GLOBALS['wpdb']->get_var( 'SELECT MAX(post_modified) FROM ' . $GLOBALS['wpdb']->posts . ' WHERE ID IN (' . implode( ',', array_map( 'intval', $ids ) ) . ')' ) ) : ''; // Newest edit among its listings (the grid no longer sorts by edit date).
-	?>
-	<section <?php echo get_block_wrapper_attributes( array( 'class' => 'hhv-lhero hhv-lhero--location' ) ); ?>>
-		<div class="hhv-wrap">
+}
+$current = 1 === count( $l['areas'] ) ? $l['areas'][0] : 0;
+
+$featured = 'search' === $l['mode'] ? 0 : hhv_landing_featured( $l, hhv_landing_picks( $l ) );
+$v        = $featured ? hhv_venue( $featured ) : null;
+?>
+<section <?php echo get_block_wrapper_attributes( array( 'class' => 'hhv-lhero hhv-lhero--' . esc_attr( $l['type'] ) . ( $v ? ' has-featured' : '' ) ) ); ?>>
+	<div class="hhv-wrap hhv-lhero__grid">
+		<div class="hhv-lhero__text">
 			<p class="hhv-lhero__eyebrow"><?php echo esc_html( $eyebrow ); ?></p>
 			<h1 class="hhv-display hhv-hero hhv-lhero__title"><?php echo esc_html( $l['heading'] ); ?></h1>
-			<div class="hhv-lhero__stats">
-				<?php if ( $updated ) : ?>
-					<p><span class="hhv-lhero__stat"><?php echo esc_html( $updated ); ?></span><span class="hhv-label">Last update</span></p>
-				<?php endif; ?>
-				<p><span class="hhv-lhero__stat"><?php echo esc_html( number_format_i18n( count( $ids ) ) ); ?></span><span class="hhv-label">Verified listings</span></p>
-			</div>
+			<?php if ( $stats['count'] ) : ?>
+				<p class="hhv-lhero__meta">
+					<span class="hhv-lhero__count"><?php echo esc_html( sprintf( _n( '%s happy hour', '%s happy hours', $stats['count'] ), number_format_i18n( $stats['count'] ) ) ); ?></span>
+					<?php if ( $stats['updated'] ) : ?>
+						<span class="hhv-lhero__dot" aria-hidden="true">&middot;</span>
+						<span>Updated <?php echo esc_html( $stats['updated'] ); ?></span>
+					<?php endif; ?>
+				</p>
+			<?php endif; ?>
+			<?php if ( $l['intro'] ) : ?>
+				<p class="hhv-lhero__intro"><?php echo esc_html( $l['intro'] ); ?></p>
+			<?php endif; ?>
 			<?php if ( $chips ) : ?>
-				<nav class="hhv-lhero__hoods" aria-label="<?php echo esc_attr( $intro ); ?>">
-					<p class="hhv-eyebrow"><?php echo esc_html( $intro ); ?></p>
+				<nav class="hhv-lhero__hoods" aria-label="<?php echo esc_attr( $chip_title ); ?>">
+					<p class="hhv-eyebrow"><?php echo esc_html( $chip_title ); ?></p>
 					<ul class="hhv-chips hhv-chips--outline">
 						<?php
 						foreach ( $chips as $t ) {
@@ -54,23 +65,6 @@ if ( 'location' === $l['type'] ) {
 						?>
 					</ul>
 				</nav>
-			<?php endif; ?>
-		</div>
-	</section>
-	<?php
-	return;
-}
-
-$featured = 'search' === $l['mode'] ? 0 : hhv_landing_featured( $l );
-$v        = $featured ? hhv_venue( $featured ) : null;
-?>
-<section <?php echo get_block_wrapper_attributes( array( 'class' => 'hhv-lhero hhv-lhero--' . esc_attr( $l['type'] ) . ( $v ? ' has-featured' : '' ) ) ); ?>>
-	<div class="hhv-wrap hhv-lhero__grid">
-		<div class="hhv-lhero__text">
-			<p class="hhv-lhero__eyebrow"><?php echo esc_html( $eyebrow ); ?></p>
-			<h1 class="hhv-display hhv-hero hhv-lhero__title"><?php echo esc_html( $l['heading'] ); ?></h1>
-			<?php if ( $l['intro'] ) : ?>
-				<p class="hhv-lhero__intro"><?php echo esc_html( $l['intro'] ); ?></p>
 			<?php endif; ?>
 		</div>
 		<?php if ( $v ) : ?>

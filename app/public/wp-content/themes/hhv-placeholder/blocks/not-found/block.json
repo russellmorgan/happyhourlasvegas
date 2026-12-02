@@ -1,0 +1,11 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "hhv/not-found",
+	"title": "Find your next happy hour",
+	"category": "hhv",
+	"icon": "location",
+	"description": "404 page button row: main areas, all happy hours and the homepage.",
+	"supports": { "html": false },
+	"render": "file:./render.php"
+}

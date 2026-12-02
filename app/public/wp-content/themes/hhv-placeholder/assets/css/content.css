@@ -241,3 +241,11 @@ body:not(.single-post) .hhv-post-end { display: none; }
 	.hhv-content .gd-badge { font-size: 13px !important; }
 	.hhv-content a:has(> .gd-badge) { display: inline-block; padding-block: 10px; margin-block: -10px; }
 }
+
+/* 404: "Find your next happy hour" button row (blocks/not-found) */
+.hhv-prose .hhv-notfound { margin-top: 40px; }
+.hhv-prose .hhv-notfound .hhv-h2 { margin: 0 0 16px; }
+.hhv-prose ul.hhv-notfound__links { gap: 10px; margin: 0; padding: 0; list-style: none; }
+.hhv-prose .hhv-notfound__links li { margin: 0; padding: 0; }
+.hhv-notfound__links .hhv-chip { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 16px; }
+.hhv-notfound__home { margin: 18px 0 0; }
