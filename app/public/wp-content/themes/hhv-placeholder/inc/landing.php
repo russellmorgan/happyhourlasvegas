@@ -284,25 +284,95 @@ function hhv_landing_picks( $l ) {
 }
 
 /**
- * Hero stats: array( 'count' => published listings on the landing, 'updated' => 'F j, Y' of the newest "Last checked"
- * (hhv_last_verified) or edit date among them, '' when none ). Never today's date by default.
+ * When a landing page was last updated (0.2.45, Andrew): the newest of the page's own edit date and, for every listing
+ * on it, its edit date and its "Last checked" date (hhv_last_verified, Ymd = that day). Returns a GMT 'Y-m-d H:i:s'
+ * ('' when unknown). One date for the hero ("Updated ..."), the page code (dateModified, og:updated_time) and the
+ * sitemap lastmod, so all three always match. Never today's date by default.
+ */
+function hhv_landing_modified_gmt( $l ) {
+	static $cache = array();
+	$key = $l['id'] ? 'p' . $l['id'] : wp_json_encode( array( $l['areas'], $l['tags'], $l['mode'] ) );
+	if ( isset( $cache[ $key ] ) ) {
+		return $cache[ $key ];
+	}
+	global $wpdb;
+	$dates = array();
+	if ( $l['id'] ) {
+		$dates[] = (string) get_post_field( 'post_modified_gmt', $l['id'] );
+	}
+	$ids = 'search' === $l['mode'] ? array() : hhv_landing_venue_ids( $l );
+	if ( $ids ) {
+		$in       = implode( ',', array_map( 'intval', $ids ) );
+		$dates[]  = (string) $wpdb->get_var( "SELECT MAX(post_modified_gmt) FROM {$wpdb->posts} WHERE ID IN ($in)" );
+		$verified = (string) $wpdb->get_var( "SELECT MAX(meta_value) FROM {$wpdb->postmeta} WHERE meta_key = 'hhv_last_verified' AND meta_value REGEXP '^[0-9]{8}$' AND post_id IN ($in)" );
+		if ( $verified ) { // A checked day counts from the start of that day, Las Vegas time.
+			$dates[] = get_gmt_from_date( substr( $verified, 0, 4 ) . '-' . substr( $verified, 4, 2 ) . '-' . substr( $verified, 6, 2 ) . ' 00:00:00' );
+		}
+	}
+	$dates = array_filter( $dates, fn( $d ) => $d && '0000-00-00 00:00:00' !== $d );
+	return $cache[ $key ] = $dates ? max( $dates ) : '';
+}
+
+/**
+ * Hero stats: array( 'count' => published listings on the landing, 'updated' => 'F j, Y' (site time) of
+ * hhv_landing_modified_gmt(), '' when none ).
  */
 function hhv_landing_stats( $l ) {
-	global $wpdb;
 	$ids = 'search' === $l['mode'] ? array() : hhv_landing_venue_ids( $l );
 	$out = array( 'count' => count( $ids ), 'updated' => '' );
 	if ( ! $ids ) {
 		return $out;
 	}
-	$in       = implode( ',', array_map( 'intval', $ids ) );
-	$edited   = (string) $wpdb->get_var( "SELECT MAX(post_modified) FROM {$wpdb->posts} WHERE ID IN ($in)" );
-	$verified = (string) $wpdb->get_var( "SELECT MAX(meta_value) FROM {$wpdb->postmeta} WHERE meta_key = 'hhv_last_verified' AND meta_value REGEXP '^[0-9]{8}$' AND post_id IN ($in)" );
-	$edited   = $edited ? substr( $edited, 0, 10 ) : '';
-	$verified = $verified ? substr( $verified, 0, 4 ) . '-' . substr( $verified, 4, 2 ) . '-' . substr( $verified, 6, 2 ) : '';
-	$newest   = max( $edited, $verified );
-	$out['updated'] = $newest ? mysql2date( 'F j, Y', $newest ) : '';
+	$gmt            = hhv_landing_modified_gmt( $l );
+	$out['updated'] = $gmt ? get_date_from_gmt( $gmt, 'F j, Y' ) : '';
 	return $out;
 }
+
+/** Landing settings + 'mode' => 'page' for a page ID that uses the landing template, else null. */
+function hhv_landing_for_page( $id ) {
+	if ( ! $id || 'page' !== get_post_type( $id ) || 'page-landing' !== get_page_template_slug( $id ) ) {
+		return null;
+	}
+	$l         = hhv_landing( $id );
+	$l['mode'] = 'page';
+	return $l;
+}
+
+// The same date in the page code: Rank Math's dateModified (schema) and og:updated_time, the hand-written FAQ code's
+// dateModified (below, in the_content), and the sitemap lastmod.
+add_filter( 'rank_math/json_ld', function ( $data ) {
+	$l = hhv_is_landing_page() ? hhv_landing_for_page( get_queried_object_id() ) : null;
+	$g = $l ? hhv_landing_modified_gmt( $l ) : '';
+	if ( $g ) {
+		foreach ( $data as $k => $node ) {
+			if ( is_array( $node ) && isset( $node['dateModified'] ) ) {
+				$data[ $k ]['dateModified'] = get_date_from_gmt( $g, DATE_W3C );
+			}
+		}
+	}
+	return $data;
+}, 99 );
+add_filter( 'rank_math/opengraph/facebook/og_updated_time', function ( $content ) {
+	$l = hhv_is_landing_page() ? hhv_landing_for_page( get_queried_object_id() ) : null;
+	$g = $l ? hhv_landing_modified_gmt( $l ) : '';
+	return $g ? get_date_from_gmt( $g, DATE_W3C ) : $content;
+} );
+add_filter( 'rank_math/sitemap/entry', function ( $url, $type, $object ) {
+	if ( 'post' === $type && is_object( $object ) && ! empty( $object->ID ) && ( $l = hhv_landing_for_page( (int) $object->ID ) ) ) { // Rank Math passes plain rows, not WP_Post.
+		$g = hhv_landing_modified_gmt( $l );
+		if ( $g ) {
+			$url['mod'] = $g;
+		}
+	}
+	return $url;
+}, 10, 3 );
+// A listing edit changes its landing pages' date: let Rank Math rebuild the page sitemap (it only rebuilds the
+// listings sitemap by itself).
+add_action( 'save_post_gd_place', function ( $id ) {
+	if ( ! wp_is_post_revision( $id ) && class_exists( '\RankMath\Sitemap\Cache' ) ) {
+		\RankMath\Sitemap\Cache::invalidate_storage( 'page' ); // Directly: Rank Math's queued clear only runs where its watcher is loaded.
+	}
+}, 20 );
 
 /** Chip markup. */
 function hhv_chip( $label, $url, $active = false ) {
@@ -388,7 +458,13 @@ add_filter( 'the_content', function ( $content ) {
 			$keep[] = $b;
 		}
 	}
-	return serialize_blocks( $keep );
+	$out = serialize_blocks( $keep );
+	$l   = hhv_landing_for_page( get_the_ID() );
+	$g   = $l ? hhv_landing_modified_gmt( $l ) : '';
+	if ( $g ) { // Hand-written FAQ code (CollectionPage etc.): same date as the hero.
+		$out = preg_replace( '/("dateModified"\s*:\s*")[^"]*(")/', '${1}' . get_date_from_gmt( $g, 'Y-m-d' ) . '${2}', $out );
+	}
+	return $out;
 }, 8 );
 
 // Rank Math FAQ blocks on landings get the same open/close look as the other landing FAQs (the FAQ code Rank Math
@@ -675,3 +751,44 @@ function hhv_landing_more( $l ) {
 	set_transient( $key, $out, 12 * HOUR_IN_SECONDS );
 	return $out;
 }
+
+/**
+ * Landing pages that show a listing (0.2.45): every location/vibe/menu landing whose areas (with their sub-areas) and
+ * tags match the listing's, the same rule hhv_landing_query_args() lists by. Returns page IDs.
+ */
+function hhv_landings_for_venue( $venue_id ) {
+	$cats = wp_get_object_terms( $venue_id, 'gd_placecategory', array( 'fields' => 'ids' ) );
+	$tags = wp_get_object_terms( $venue_id, 'gd_place_tags', array( 'fields' => 'ids' ) );
+	if ( is_wp_error( $cats ) || is_wp_error( $tags ) ) {
+		return array();
+	}
+	$areas = array();
+	foreach ( $cats as $c ) { // A landing for "Downtown" also lists venues filed under a Downtown casino.
+		$areas = array_merge( $areas, array( (int) $c ), array_map( 'intval', get_ancestors( $c, 'gd_placecategory', 'taxonomy' ) ) );
+	}
+	$tags = array_map( 'intval', $tags );
+	$out  = array();
+	foreach ( array( 'location', 'vibe', 'menu' ) as $type ) {
+		foreach ( hhv_landings( $type ) as $l ) {
+			if ( ! $l || ( ! $l['areas'] && ! $l['tags'] ) ) {
+				continue;
+			}
+			if ( ( ! $l['areas'] || array_intersect( $l['areas'], $areas ) ) && ( ! $l['tags'] || array_intersect( $l['tags'], $tags ) ) ) {
+				$out[] = $l['id'];
+			}
+		}
+	}
+	return $out;
+}
+
+// Cloudflare (APO): when a listing is saved, the Cloudflare plugin refreshes the listing's own page, its category and
+// tag pages and feeds. Also refresh every landing page that shows it, so their cards and "Updated" date are current.
+add_filter( 'cloudflare_purge_by_url', function ( $urls, $post_id ) {
+	if ( 'gd_place' !== get_post_type( $post_id ) ) {
+		return $urls;
+	}
+	foreach ( hhv_landings_for_venue( $post_id ) as $page ) {
+		$urls[] = get_permalink( $page );
+	}
+	return array_values( array_unique( $urls ) );
+}, 10, 2 );
