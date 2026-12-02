@@ -330,20 +330,40 @@ function hhv_is_landing_page() {
  * [hhv_count noun='happy hour'] = the same live count the landing hero shows, e.g. "44 happy hours" (the noun gets an
  * "s" unless the count is 1). Used inside landing FAQs, both the visible text and the FAQ code (JSON), so the FAQ
  * always matches the hero. Single quotes keep the FAQ code valid JSON.
+ * [hhv_count scope='site' noun=''] = all published happy hours on the site (not paused), e.g. "527" (homepage FAQ, 0.2.44).
+ * noun='' prints the number only.
  */
 add_shortcode( 'hhv_count', function ( $atts ) {
 	static $counts = array();
-	$atts = shortcode_atts( array( 'noun' => 'happy hour' ), $atts );
-	$id   = (int) get_the_ID();
-	if ( ! $id || 'page' !== get_post_type( $id ) ) {
-		return '';
+	$atts = shortcode_atts( array( 'noun' => 'happy hour', 'scope' => 'page' ), $atts );
+	if ( 'site' === $atts['scope'] ) {
+		if ( ! isset( $counts['site'] ) ) {
+			$none = get_term_by( 'name', 'No Happy Hour', 'gd_placecategory' );
+			$q    = new WP_Query( array(
+				'post_type'      => 'gd_place',
+				'post_status'    => 'publish',
+				'posts_per_page' => 1,
+				'fields'         => 'ids',
+				'tax_query'      => $none ? array( array( 'taxonomy' => 'gd_placecategory', 'terms' => array( $none->term_id ), 'operator' => 'NOT IN' ) ) : array(),
+			) );
+			$counts['site'] = (int) $q->found_posts;
+		}
+		$n = $counts['site'];
+	} else {
+		$id = (int) get_the_ID();
+		if ( ! $id || 'page' !== get_post_type( $id ) ) {
+			return '';
+		}
+		if ( ! isset( $counts[ $id ] ) ) {
+			$l             = hhv_landing( $id );
+			$l['mode']     = 'page';
+			$counts[ $id ] = ( $l['areas'] || $l['tags'] ) ? hhv_landing_stats( $l )['count'] : 0;
+		}
+		$n = $counts[ $id ];
 	}
-	if ( ! isset( $counts[ $id ] ) ) {
-		$l             = hhv_landing( $id );
-		$l['mode']     = 'page';
-		$counts[ $id ] = ( $l['areas'] || $l['tags'] ) ? hhv_landing_stats( $l )['count'] : 0;
+	if ( '' === $atts['noun'] ) {
+		return esc_html( number_format_i18n( $n ) );
 	}
-	$n = $counts[ $id ];
 	return esc_html( number_format_i18n( $n ) . ' ' . $atts['noun'] . ( 1 === $n ? '' : 's' ) );
 } );
 

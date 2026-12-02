@@ -1,0 +1,12 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "hhv/author-box",
+	"title": "Post: Author box",
+	"description": "Photo, name (link to the author page) and one-line bio of the post's author.",
+	"category": "hhv",
+	"icon": "admin-users",
+	"usesContext": [ "postId" ],
+	"supports": { "html": false, "multiple": false },
+	"render": "file:./render.php"
+}
