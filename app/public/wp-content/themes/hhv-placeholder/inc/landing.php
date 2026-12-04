@@ -684,7 +684,7 @@ function hhv_landing_more( $l ) {
 	if ( $paid ) {
 		$featured = 'location' === $l['type'] ? ( $near( $paid )[0] ?? $paid[0] ) : $paid[ $l['id'] % count( $paid ) ];
 	} else {
-		$pool = array_values( array_diff( array_unique( array_merge( array_filter( $ticked, fn( $id ) => ! get_post_meta( $id, 'hhv_paid', true ) ), hhv_home_picks( -1 ) ) ), $top ) );
+		$pool = array_values( array_diff( array_unique( array_merge( array_filter( $ticked, fn( $id ) => ! get_post_meta( $id, 'hhv_paid', true ) && ! hhv_is_paused( $id ) ), hhv_home_picks( -1 ) ) ), $top ) );
 		sort( $pool );
 		$featured = $pool ? $pool[ $l['id'] % count( $pool ) ] : 0;
 	}
@@ -756,9 +756,9 @@ function hhv_landing_more( $l ) {
  * Landing pages that show a listing (0.2.45): every location/vibe/menu landing whose areas (with their sub-areas) and
  * tags match the listing's, the same rule hhv_landing_query_args() lists by. Returns page IDs.
  */
-function hhv_landings_for_venue( $venue_id ) {
-	$cats = wp_get_object_terms( $venue_id, 'gd_placecategory', array( 'fields' => 'ids' ) );
-	$tags = wp_get_object_terms( $venue_id, 'gd_place_tags', array( 'fields' => 'ids' ) );
+function hhv_landings_for_venue( $venue_id, $cats = null, $tags = null ) {
+	$cats = null === $cats ? wp_get_object_terms( $venue_id, 'gd_placecategory', array( 'fields' => 'ids' ) ) : $cats;
+	$tags = null === $tags ? wp_get_object_terms( $venue_id, 'gd_place_tags', array( 'fields' => 'ids' ) ) : $tags;
 	if ( is_wp_error( $cats ) || is_wp_error( $tags ) ) {
 		return array();
 	}
@@ -787,8 +787,30 @@ add_filter( 'cloudflare_purge_by_url', function ( $urls, $post_id ) {
 	if ( 'gd_place' !== get_post_type( $post_id ) ) {
 		return $urls;
 	}
-	foreach ( hhv_landings_for_venue( $post_id ) as $page ) {
+	$old   = $GLOBALS['hhv_old_terms'][ $post_id ] ?? array(); // Terms removed in this save (0.2.46), see below.
+	$pages = hhv_landings_for_venue( $post_id );
+	if ( $old ) {
+		$pages = array_merge( $pages, hhv_landings_for_venue( $post_id, $old['gd_placecategory'] ?? array(), $old['gd_place_tags'] ?? array() ) );
+	}
+	foreach ( array_unique( $pages ) as $page ) {
 		$urls[] = get_permalink( $page );
 	}
 	return array_values( array_unique( $urls ) );
 }, 10, 2 );
+
+// Remember a listing's categories and tags as they were before this save, so a landing page the listing just left
+// (e.g. its area unticked) is refreshed too. First call per request wins: later calls in the same save only see the
+// in-between state.
+add_action( 'set_object_terms', function ( $object_id, $terms, $tt_ids, $taxonomy, $append, $old_tt_ids ) {
+	if ( ! in_array( $taxonomy, array( 'gd_placecategory', 'gd_place_tags' ), true ) || isset( $GLOBALS['hhv_old_terms'][ $object_id ][ $taxonomy ] ) ) {
+		return;
+	}
+	$ids = array();
+	foreach ( (array) $old_tt_ids as $tt ) {
+		$t = get_term_by( 'term_taxonomy_id', (int) $tt, $taxonomy );
+		if ( $t ) {
+			$ids[] = (int) $t->term_id;
+		}
+	}
+	$GLOBALS['hhv_old_terms'][ $object_id ][ $taxonomy ] = $ids;
+}, 10, 6 );

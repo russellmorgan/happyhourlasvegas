@@ -21,6 +21,8 @@
 .hhv-trust--soft p { margin: 0; }
 .hhv-trust--soft a { color: var(--hhv-gold); }
 .hhv-trust--soft a:hover { color: var(--hhv-cream); }
+/* Paused / no happy hour listing (0.2.46): a clear notice right under the name, before the tagline. */
+.hhv-vhero__paused { display: inline-block; margin: 12px 0 0; padding: 8px 16px; border: 1px solid var(--hhv-gold); border-radius: 6px; color: var(--hhv-cream); font-size: 15px; font-weight: 600; line-height: 1.4; }
 .hhv-vhero__meta a[target] { text-decoration: underline; text-decoration-color: var(--hhv-gold); text-underline-offset: 3px; }
 .hhv-vhero__meta a:hover { color: var(--hhv-gold); }
 
@@ -143,6 +145,7 @@ body:has(.hhv-gallery__dialog[open]) { overflow: hidden; }
 	.hhv-vhero__name { order: 1; text-shadow: 0 4px 0 #000; }
 	.hhv-vhero__sub { order: 2; font-size: 13px; }
 	.hhv-vhero__status { order: 3; margin-top: 4px; font-size: 12px; padding: 3px 10px; }
+	.hhv-vhero__paused { order: 3; margin-top: 6px; font-size: 14px; }
 	.hhv-vhero__intro { order: 4; margin-top: 6px !important; font-size: 14px; line-height: 1.45; }
 	.hhv-vhero__meta { order: 5; gap: 4px 14px; margin-top: 4px; }
 	.hhv-trust { order: 6; margin-top: 8px; font-size: 12px; }

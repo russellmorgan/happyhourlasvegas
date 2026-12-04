@@ -25,6 +25,9 @@ function hhv_venue( $post = null ) {
 
 	$area = $hood = null;
 	foreach ( get_the_terms( $post, 'gd_placecategory' ) ?: array() as $t ) {
+		if ( (int) $t->term_id === hhv_no_happy_hour_term() ) {
+			continue; // "No Happy Hour" is a status, not a place: breadcrumbs and labels show the real area (0.2.46).
+		}
 		if ( $t->parent ) {
 			$hood = $hood ?: $t;
 		} else {

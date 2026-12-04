@@ -47,6 +47,9 @@ $dialog   = wp_unique_id( 'hhv-photos-' );
 		<?php endif; ?>
 		<h1 class="hhv-display hhv-hero hhv-vhero__name"><?php echo esc_html( $v['name'] ); ?></h1>
 		<?php if ( $subtitle ) : ?><p class="hhv-vhero__sub"><?php echo esc_html( $subtitle ); ?></p><?php endif; ?>
+		<?php if ( $v['paused'] ) : // "No Happy Hour" listing (0.2.46): say so before anything else. ?>
+			<p class="hhv-vhero__paused">No happy hour right now. We'll recheck and update this page.</p>
+		<?php endif; ?>
 		<?php if ( $v['slogan'] ) : ?><p class="hhv-vhero__intro"><?php echo esc_html( $v['slogan'] ); ?></p><?php endif; ?>
 		<?php if ( $meta ) : ?>
 			<dl class="hhv-vhero__meta">
@@ -55,7 +58,7 @@ $dialog   = wp_unique_id( 'hhv-photos-' );
 				<?php endforeach; ?>
 			</dl>
 		<?php endif; ?>
-		<?php echo hhv_confidence_html( $v['id'] ); // Verified badge / unconfirmed note (inc/facts.php), escaped there. ?>
+		<?php echo $v['paused'] ? '' : hhv_confidence_html( $v['id'] ); // Verified badge / unconfirmed note (inc/facts.php), escaped there. Not on paused listings. ?>
 	</header>
 
 	<?php if ( $photos ) : ?>

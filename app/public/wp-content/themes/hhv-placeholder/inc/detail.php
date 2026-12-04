@@ -339,7 +339,7 @@ function hhv_venue_more( $v ) {
 		$cards = array_merge( $cards, array_slice( hhv_nearest( $v, null, array_merge( $skip, $cards ) ), 0, 2 - count( $cards ) ) );
 	}
 	if ( ! $featured ) {
-		$editorial = array_filter( $ticked, fn( $id ) => ! get_post_meta( $id, 'hhv_paid', true ) );
+		$editorial = array_filter( $ticked, fn( $id ) => ! get_post_meta( $id, 'hhv_paid', true ) && ! hhv_is_paused( $id ) ); // 0.2.46: never a paused listing.
 		$pool      = array_values( array_diff( array_unique( array_merge( $editorial, hhv_home_picks( -1 ) ) ), array( $v['id'] ), $cards ) );
 		sort( $pool );
 		$featured  = $pool ? $pool[ $v['id'] % count( $pool ) ] : null;

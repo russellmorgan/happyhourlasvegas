@@ -91,6 +91,16 @@ function hhv_is_paused( $id ) {
 	return $none && has_term( $none, 'gd_placecategory', $id );
 }
 
+// Paused / no happy hour listings (0.2.46): GeoDirectory's business schema would still list the old happy hour times as
+// opening hours. Leave them out.
+add_filter( 'geodir_details_schema', function ( $schema, $post ) {
+	$post = get_post( $post );
+	if ( is_array( $schema ) && $post && hhv_is_paused( $post->ID ) ) {
+		unset( $schema['openingHours'], $schema['openingHoursSpecification'] );
+	}
+	return $schema;
+}, 30, 2 );
+
 // In person notes saved: switch the Description label to "We went" so the edit screen matches the site.
 add_action( 'acf/save_post', function ( $id ) {
 	if ( is_numeric( $id ) && 'gd_place' === get_post_type( $id ) && '' !== trim( (string) get_post_meta( $id, 'hhv_inperson_notes', true ) ) && 'visited' !== get_post_meta( $id, 'hhv_desc_label', true ) ) {
