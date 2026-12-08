@@ -19,6 +19,35 @@ function hhv_advertise_featured_package() {
 	return $id;
 }
 
+/**
+ * Advertise hero photo (desktop only, like the landing heroes): media library ID + alt text. Andrew picks the photo
+ * (Dec 2026 candidates: 7470, 7389, 3456, 3168, 3331, 4108). Returns [url, alt] or null.
+ */
+const HHV_ADV_HERO_ID  = 4108; // Andrew's pick, Dec 8 2026 (candidate 6).
+const HHV_ADV_HERO_ALT = 'Friends sharing drinks on a winter terrace at a Las Vegas happy hour';
+function hhv_advertise_hero_image() {
+	$url = HHV_ADV_HERO_ID ? wp_get_attachment_image_url( HHV_ADV_HERO_ID, 'full' ) : '';
+	return $url ? array( $url, HHV_ADV_HERO_ALT ) : null;
+}
+
+// Preload the hero photo on computers only (phones never show it), the same way as the landing heroes.
+add_action( 'wp_head', function () {
+	if ( ! is_page( 'advertise' ) || ! function_exists( 'hhv_image_sources' ) ) {
+		return;
+	}
+	$hero = hhv_advertise_hero_image();
+	if ( ! $hero ) {
+		return;
+	}
+	$src = hhv_image_sources( $hero[0] );
+	$set = $src ? ( $src['webp'] ?: $src['img'] ) : array();
+	printf(
+		'<link rel="preload" as="image" href="%s"%s media="(min-width: 801px)" fetchpriority="high">' . "\n",
+		esc_url( $hero[0] ),
+		$set ? ' imagesrcset="' . esc_attr( implode( ', ', $set ) ) . '" imagesizes="' . esc_attr( HHV_HERO_SIZES ) . '"' . ( $src['webp'] ? ' type="image/webp"' : '' ) : ''
+	);
+}, 2 );
+
 /** Signed time stamp for the form. */
 function hhv_talk_stamp( $t = null ) {
 	$t = $t ?? time();
@@ -34,6 +63,7 @@ function hhv_advertise_talk_dialog() {
 			<button class="hhv-adv__close" type="button" data-hhv-talk-close aria-label="Close">&times;</button>
 			<h2 class="hhv-display hhv-h2" id="hhv-talk-title">Let's talk</h2>
 			<p class="hhv-adv__form-topic" data-hhv-talk-topic-label></p>
+			<p class="hhv-adv__form-intro">Tell us about your venue and we'll get back to you within one business day.</p>
 			<input type="hidden" name="hhv_talk" value="1">
 			<input type="hidden" name="hhv_topic" value="" data-hhv-talk-topic>
 			<input type="hidden" name="hhv_stamp" value="<?php echo esc_attr( hhv_talk_stamp() ); ?>">
@@ -61,7 +91,7 @@ function hhv_talk_submit() {
 		$f[ $k ] = sanitize_text_field( wp_unslash( $_POST[ 'hhv_' . $k ] ?? '' ) );
 	}
 	$f['message'] = sanitize_textarea_field( wp_unslash( $_POST['hhv_message'] ?? '' ) );
-	$f['topic']   = in_array( $f['topic'], array( 'The Group Tab', 'Buy the Round' ), true ) ? $f['topic'] : 'Advertising';
+	$f['topic']   = in_array( $f['topic'], array( 'Sponsors', 'Group rate', 'The Group Tab', 'Buy the Round' ), true ) ? $f['topic'] : 'Advertising';
 
 	// Spam checks: honeypot, signed and plausible time stamp, rate limit.
 	list( $t, $sig ) = array_pad( explode( '.', (string) ( $_POST['hhv_stamp'] ?? '' ), 2 ), 2, '' );
