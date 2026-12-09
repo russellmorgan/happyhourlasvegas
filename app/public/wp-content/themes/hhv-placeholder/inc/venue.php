@@ -252,17 +252,19 @@ function hhv_img( $src, $alt = '', $label = '', $attrs = '' ) {
 
 /**
  * Venue card used by grids and pickers.
- * $args: size ('' | 'lg'), take (bool), deal (bool), place (eyebrow override), label (small tag on the photo, e.g. "Featured").
+ * $args: size ('' | 'lg'), take (bool), deal (bool), place (eyebrow override), label (small tag on the photo, e.g. "Featured"),
+ * deal_text (hand written deal line, replaces the automatic one), note (small line under the deal, escaped HTML).
  */
 function hhv_venue_card( $post, $args = array() ) {
 	$v = hhv_venue( $post );
 	if ( ! $v ) {
 		return '';
 	}
-	$args = wp_parse_args( $args, array( 'size' => '', 'take' => false, 'deal' => false, 'place' => null, 'label' => '' ) );
+	$args = wp_parse_args( $args, array( 'size' => '', 'take' => false, 'deal' => false, 'place' => null, 'label' => '', 'deal_text' => '', 'note' => '' ) );
 	$place = $args['place'] ?? hhv_venue_place( $v );
+	$deal  = '' !== $args['deal_text'] ? $args['deal_text'] : ( $args['deal'] ? $v['deal'] : '' ); // deal_text: hand written line (Trending page)
 	return sprintf(
-		'<a class="hhv-card%s%s" href="%s" data-hhv-card="%d">%s%s<span class="hhv-card__title">%s</span>%s%s</a>', // data-hhv-card: listing stats (inc/tracking.php)
+		'<a class="hhv-card%s%s" href="%s" data-hhv-card="%d">%s%s<span class="hhv-card__title">%s</span>%s%s%s</a>', // data-hhv-card: listing stats (inc/tracking.php)
 		$args['size'] ? ' hhv-card--' . esc_attr( $args['size'] ) : '',
 		$args['label'] ? ' hhv-card--tagged' : '',
 		esc_url( $v['url'] ),
@@ -271,7 +273,8 @@ function hhv_venue_card( $post, $args = array() ) {
 		$place ? '<span class="hhv-eyebrow">' . esc_html( $place ) . '</span>' : '',
 		esc_html( $v['name'] ),
 		$args['take'] && $v['take'] ? '<p class="hhv-card__take">' . esc_html( wp_trim_words( $v['take'], 22 ) ) . '</p>' : '',
-		$args['deal'] && $v['deal'] ? '<span class="hhv-deal">' . esc_html( $v['deal'] ) . '</span>' : ''
+		$deal ? '<span class="hhv-deal">' . esc_html( $deal ) . '</span>' : '',
+		$args['note'] ? '<span class="hhv-card__note">' . $args['note'] . '</span>' : '' // note: trusted theme markup (escape before passing)
 	);
 }
 

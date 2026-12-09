@@ -1,0 +1,12 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "hhv/trending",
+	"title": "Trending happy hours",
+	"category": "hhv",
+	"icon": "chart-line",
+	"description": "Top 7 Trending page: hero, the ranked cards, Instagram vote, newsletter signup and past weeks. Reads the page meta hhv_trending (set by the weekly ranking script, ~/hhv/TRENDING-HOW.md).",
+	"usesContext": [ "postId" ],
+	"supports": { "html": false },
+	"render": "file:./render.php"
+}

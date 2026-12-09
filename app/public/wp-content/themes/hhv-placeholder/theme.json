@@ -72,6 +72,7 @@
 		}
 	},
 	"customTemplates": [
-		{ "name": "page-landing", "title": "Landing (venue listings)", "postTypes": [ "page" ] }
+		{ "name": "page-landing", "title": "Landing (venue listings)", "postTypes": [ "page" ] },
+		{ "name": "page-trending-happy-hours-las-vegas", "title": "Trending (Top 7)", "postTypes": [ "page" ] }
 	]
 }

@@ -1,0 +1,40 @@
+/* Top 7 Trending page (blocks/trending). Hero = landing hero (landing.css, no photo). No. 1 = wide feature card,
+   No. 2 to 7 = grid. Rank badges are dark with a gold outline: solid gold means paid on this site. */
+.hhv-trend__week { margin: 4px 0 0; font-size: 15px; color: var(--text-on-dark-muted); }
+.hhv-trend__rank { position: absolute; z-index: 2; top: -10px; left: -6px; min-width: 52px; padding: 4px 10px 0; border-radius: var(--radius-sm); background: rgba(13, 13, 13, .82); box-shadow: inset 0 0 0 2px var(--hhv-gold), 0 3px 10px rgba(0, 0, 0, .35); color: var(--hhv-cream); font-family: var(--font-display); font-size: 48px; line-height: 1; text-align: center; pointer-events: none; }
+.hhv-card__note { margin-top: 2px; font-family: var(--font-label); font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--hhv-gold); }
+
+/* No. 1: wide photo left, text right */
+.hhv-trend__first { position: relative; margin-top: 26px; }
+.hhv-trend__first .hhv-card { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); grid-template-rows: 1fr repeat(4, auto) 1fr; column-gap: 32px; row-gap: 6px; }
+.hhv-trend__first .hhv-card .hhv-img { grid-column: 1; grid-row: 1 / -1; aspect-ratio: 16 / 9; height: auto; margin: 0; }
+.hhv-trend__first .hhv-card > :not(.hhv-img) { grid-column: 2; }
+.hhv-trend__first .hhv-card > .hhv-eyebrow { grid-row: 2; }
+.hhv-trend__first .hhv-card > .hhv-card__title { grid-row: 3; }
+.hhv-trend__first .hhv-card > .hhv-deal { grid-row: 4; }
+.hhv-trend__first .hhv-card > .hhv-card__note { grid-row: 5; }
+.hhv-trend__first .hhv-card__title { font-size: clamp(36px, 4vw, 52px); line-height: .95; }
+.hhv-trend__first .hhv-deal { font-size: 17px; }
+.hhv-trend__first .hhv-card__note { font-size: 14px; }
+.hhv-trend__first .hhv-trend__rank { font-size: 64px; min-width: 68px; top: -14px; left: -10px; }
+
+/* No. 2 to 7 */
+.hhv-trend__list { list-style: none; margin: 40px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 34px 20px; }
+.hhv-trend__item { position: relative; }
+
+.hhv-trend__new { margin: 28px 0 0; font-size: 15px; }
+.hhv-trend__new a { color: var(--hhv-gold); }
+.hhv-trend__vote { text-align: center; border-top: 1px solid rgba(201, 160, 52, .35); }
+.hhv-trend__vote p { margin: 6px auto 16px; max-width: 46ch; }
+.hhv-trend__news .hhv-newsletter { max-width: 640px; margin-inline: auto; }
+.hhv-trend__pastlist { margin: 12px 0 0; padding-left: 1.2em; }
+.hhv-trend__pastlist a, .hhv-trend__past p { color: var(--hhv-cream); }
+
+@media (max-width: 1000px) { .hhv-trend__list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 700px) {
+	.hhv-trend__first .hhv-card { grid-template-columns: 1fr; grid-template-rows: none; }
+	.hhv-trend__first .hhv-card .hhv-img, .hhv-trend__first .hhv-card > :not(.hhv-img) { grid-column: 1; grid-row: auto !important; }
+	.hhv-trend__first .hhv-card__title { font-size: 40px; }
+	.hhv-trend__first .hhv-trend__rank, .hhv-trend__rank { font-size: 40px; min-width: 46px; top: -10px; left: -6px; }
+	.hhv-trend__list { grid-template-columns: 1fr; gap: 30px; margin-top: 32px; }
+}
