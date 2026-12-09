@@ -83,8 +83,11 @@
 		if ( ! listing ) {
 			return; // Outside links only count on a listing page.
 		}
-		if ( ! a.closest( 'main' ) || a.closest( 'header, footer, nav' ) ) {
-			return; // Only the listing's own links: never the site's header / footer (our own Instagram, Facebook, YouTube).
+		// Only the listing's own links: never the site's header / footer (our own Instagram, Facebook, YouTube) or the
+		// breadcrumbs. Not every <header>: the listing's top section (phone, website, Instagram, reservations, address) is
+		// a <header> too, and skipping it lost those clicks from Nov 30 to Dec 9 2026 (fixed in 0.2.49).
+		if ( ! a.closest( 'main' ) || a.closest( '.hhv-header, .hhv-footer, footer, nav' ) ) {
+			return;
 		}
 		var type = linkType( a );
 		if ( type ) {
