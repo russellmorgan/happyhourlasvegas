@@ -28,6 +28,12 @@ document.querySelectorAll( '[data-hhv-more]' ).forEach( ( text ) => {
 document.querySelectorAll( '[data-hhv-share]' ).forEach( ( button ) => {
 	if ( navigator.share ) {
 		button.hidden = false;
-		button.addEventListener( 'click', () => navigator.share( { title: document.title, url: location.href } ).catch( () => {} ) );
+		button.addEventListener( 'click', () => navigator.share( { title: document.title, url: location.href } ).then( () => {
+			// Counted as a share (Top 7 signal 7): our stats "share_listing" + GA4 event hhv_share_listing (assets/js/track.js).
+			const page = document.querySelector( '[data-hhv-listing]' );
+			if ( page && window.hhvTrackEvent ) {
+				window.hhvTrackEvent( parseInt( page.getAttribute( 'data-hhv-listing' ), 10 ) || 0, 'share_listing' );
+			}
+		} ).catch( () => {} ) );
 	}
 } );

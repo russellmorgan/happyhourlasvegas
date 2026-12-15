@@ -10,8 +10,15 @@
  * IP + list, never the raw IP), created, credit (only if the visitor types a name). One vote per cookie per list, at most
  * HHV_VOTE_PER_IP votes per connection per list (shared wifi, phone carriers). Honeypot field "website" for bots.
  * REST: GET/POST /wp-json/hhv/v1/vote, POST /wp-json/hhv/v1/vote/credit. Responses are never cached (no-store headers
- * for browsers and Cloudflare). Voting window: Thursday to Monday, Las Vegas time; option hhv_vote_test_open = 1 keeps it
- * open (staging only).
+ * for browsers and Cloudflare).
+ *
+ * The week (model of Dec 15 2026, ~/hhv/TRENDING-HOW.md), Las Vegas time:
+ *   open     Thursday to Monday: visitors vote for their favorite of the 7.
+ *   closed   Tuesday 00:00 until the Top 3 are saved: "Voting is closed. The Top 3 are revealed Tuesday."
+ *   results  once tools/trending/trending-top3.php has saved the Top 3 for this list (meta keys top3, final,
+ *            final_total), until a new list is saved Thursday: Top 3 at the top of the page, "Top 3 this week" badges,
+ *            final percentages (site + Instagram votes) on all 7, "Voted in by [name]" (earliest opt in per winner).
+ * Option hhv_vote_test_state = open | closed | results forces a phase (staging tests only, never on live).
  */
 
 const HHV_TREND_SLUG     = 'trending-happy-hours-las-vegas';
@@ -43,6 +50,9 @@ function hhv_trending_data() {
 		'items'   => array_values( array_filter( (array) ( $raw['items'] ?? array() ), $ok ) ),
 		'almost'  => array_values( array_filter( (array) ( $raw['almost'] ?? array() ), $ok ) ),
 		'new'     => array_values( array_filter( (array) ( $raw['new'] ?? array() ), fn( $id ) => $ok( array( 'id' => $id ) ) ) ),
+		'top3'    => array_values( array_filter( (array) ( $raw['top3'] ?? array() ), $ok ) ), // [{id, votes, credit}]
+		'final'   => array_map( 'intval', (array) ( $raw['final'] ?? array() ) ),            // id => votes (site + Instagram)
+		'final_total' => (int) ( $raw['final_total'] ?? 0 ),
 	);
 	return $data;
 }
@@ -62,13 +72,43 @@ function hhv_trending_url() {
 	return $page ? get_permalink( $page ) : home_url( '/' . HHV_TREND_SLUG . '/' );
 }
 
-/** "Trending #3 this week" badge (dark, gold outline: solid gold means paid). */
-function hhv_trending_badge( $id, $tag = 'span' ) {
+/** This week's phase: open | closed | results (see the top of this file). */
+function hhv_trending_phase() {
+	static $phase = null;
+	if ( null !== $phase ) {
+		return $phase;
+	}
+	$top3 = (bool) hhv_trending_data()['top3'];
+	$test = (string) get_option( 'hhv_vote_test_state' );
+	if ( in_array( $test, array( 'open', 'closed', 'results' ), true ) ) {
+		$phase = 'results' === $test && ! $top3 ? 'closed' : $test;
+	} elseif ( $top3 ) {
+		$phase = 'results';
+	} else {
+		$phase = in_array( (int) wp_date( 'N' ), array( 4, 5, 6, 7, 1 ), true ) ? 'open' : 'closed';
+	}
+	return $phase;
+}
+
+/** Is the listing one of this week's Top 3 (results phase only)? */
+function hhv_trending_is_top3( $id ) {
+	return 'results' === hhv_trending_phase() && in_array( (int) $id, array_map( fn( $i ) => (int) $i['id'], hhv_trending_data()['top3'] ), true );
+}
+
+/**
+ * "Trending #3 this week" badge, or "Top 3 this week" for a winner in the results phase (dark, gold outline: solid gold
+ * means paid). $top3_only: only the Top 3 badge (cards on the Trending page, which already show the rank number).
+ */
+function hhv_trending_badge( $id, $tag = 'span', $top3_only = false ) {
 	$n = hhv_trending_rank( $id );
 	if ( ! $n ) {
 		return '';
 	}
-	$text = 'Trending #' . $n . ' this week';
+	$top3 = hhv_trending_is_top3( $id );
+	if ( $top3_only && ! $top3 ) {
+		return '';
+	}
+	$text = $top3 ? 'Top 3 this week' : 'Trending #' . $n . ' this week';
 	return 'a' === $tag
 		? '<a class="hhv-trendtag" href="' . esc_url( hhv_trending_url() ) . '">' . esc_html( $text ) . '</a>'
 		: '<span class="hhv-trendtag">' . esc_html( $text ) . '</span>';
@@ -105,10 +145,7 @@ add_action( 'admin_init', 'hhv_votes_install' );
 
 /** Voting is open Thursday to Monday, Las Vegas time (the new Top 7 drops Thursday). */
 function hhv_vote_open() {
-	if ( get_option( 'hhv_vote_test_open' ) ) {
-		return true;
-	}
-	return in_array( (int) wp_date( 'N' ), array( 4, 5, 6, 7, 1 ), true );
+	return 'open' === hhv_trending_phase();
 }
 
 /** The visitor's cookie id (made on the first vote). */
@@ -136,7 +173,7 @@ function hhv_vote_state( $list ) {
 	}
 	$vid  = hhv_vote_cookie();
 	$pick = $vid ? (int) $wpdb->get_var( $wpdb->prepare( "SELECT listing_id FROM $t WHERE list = %s AND voter = %s", $list, hhv_vote_hash( $vid ) ) ) : 0;
-	return array( 'open' => hhv_vote_open(), 'list' => $list, 'pick' => $pick, 'counts' => (object) $counts, 'total' => array_sum( $counts ) );
+	return array( 'open' => hhv_vote_open(), 'phase' => hhv_trending_phase(), 'list' => $list, 'pick' => $pick, 'counts' => (object) $counts, 'total' => array_sum( $counts ) );
 }
 
 /** JSON that neither browsers nor Cloudflare keep. */

@@ -45,8 +45,12 @@
 
 	function render() {
 		var voted = !! state.pick;
-		if ( ! state.open && ! voted ) {
-			say( 'Voting opens Thursday with the new Top 7' );
+		if ( 'results' === state.phase ) {
+			say( '' ); // The page shows the Top 3 and the final percentages (server side).
+			return;
+		}
+		if ( ! state.open ) {
+			say( 'closed' === state.phase ? 'Voting is closed. The Top 3 are revealed Tuesday.' : 'Voting opens Thursday with the new Top 7' );
 			rows.forEach( function ( r ) {
 				r.hidden = true;
 			} );
@@ -171,7 +175,7 @@
 				box.close();
 			}
 		} );
-		q( '[data-hhv-share]' ).addEventListener( 'click', function () {
+		q( '[data-hhv-story]' ).addEventListener( 'click', function () {
 			var id = state && state.pick;
 			if ( shareFile && navigator.canShare && navigator.canShare( { files: [ shareFile ] } ) ) {
 				navigator.share( { files: [ shareFile ] } ).then( function () {
@@ -373,8 +377,12 @@
 			ctx.letterSpacing = '0px';
 		}
 
-		// Photo (cover crop) with gold outline
-		var px = 90, py = 450, pw = W - 180, ph = 640;
+		// Text first, so the photo can shrink to leave room (long names wrap to 2 lines, deals to 3).
+		var n = fit( ctx, String( d.name ).toUpperCase(), '%spx "Bebas Neue"', 150, 84, W - 160, 2 );
+		var dl = d.deal ? fit( ctx, d.deal, '500 %spx Barlow', 52, 36, W - 200, 3 ) : null;
+		var textH = 150 + ( n.lines.length - 1 ) * n.size * 0.95 + ( d.place ? 78 : 0 ) + ( dl ? 40 + dl.lines.length * dl.size * 1.25 : 0 );
+		// Photo (cover crop) with gold outline; the text must end above the footer rule (y 1590)
+		var px = 90, py = 450, pw = W - 180, ph = Math.max( 400, Math.min( 640, 1570 - py - textH ) );
 		ctx.save();
 		round( ctx, px, py, pw, ph, 18 );
 		ctx.clip();
@@ -410,7 +418,6 @@
 
 		// Name
 		var y0 = py + ph + 150;
-		var n = fit( ctx, String( d.name ).toUpperCase(), '%spx "Bebas Neue"', 150, 84, W - 160, 2 );
 		ctx.font = n.size + 'px "Bebas Neue"';
 		ctx.fillStyle = CREAM;
 		ctx.shadowColor = '#000';
@@ -430,8 +437,7 @@
 			ctx.fillText( d.place, W / 2, y1 );
 		}
 		// Deal line
-		if ( d.deal ) {
-			var dl = fit( ctx, d.deal, '500 %spx Barlow', 52, 36, W - 200, 3 );
+		if ( dl ) {
 			ctx.font = '500 ' + dl.size + 'px Barlow';
 			ctx.fillStyle = CREAM;
 			y1 += 40;
@@ -443,14 +449,16 @@
 		ctx.strokeStyle = 'rgba(201,160,52,.5)';
 		ctx.lineWidth = 2;
 		ctx.beginPath();
-		ctx.moveTo( 160, 1612 );
-		ctx.lineTo( W - 160, 1612 );
+		ctx.moveTo( 160, 1606 );
+		ctx.lineTo( W - 160, 1606 );
 		ctx.stroke();
-		var foot = 'Vote for yours: happyhourvegas.com · @' + handle;
-		var f = fit( ctx, foot, '600 %spx "Barlow Condensed"', 46, 30, W - 160, 1 );
+		var foot = [ 'Help it make the Top 3.', 'Vote at happyhourvegas.com · @' + handle ];
+		var f = fit( ctx, foot[ 1 ], '600 %spx "Barlow Condensed"', 50, 30, W - 180, 1 );
 		ctx.font = '600 ' + f.size + 'px "Barlow Condensed"';
+		ctx.fillStyle = GOLD;
+		ctx.fillText( foot[ 0 ], W / 2, 1672 );
 		ctx.fillStyle = CREAM;
-		ctx.fillText( f.lines[ 0 ], W / 2, 1680 );
+		ctx.fillText( f.lines[ 0 ], W / 2, 1672 + f.size * 1.25 );
 		return c;
 	}
 

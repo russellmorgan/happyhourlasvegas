@@ -1,12 +1,12 @@
 <?php
 /**
  * Top 7 Trending Happy Hours: weekly ranking (process: ~/hhv/TRENDING-HOW.md).
- * wp eval-file - this=YYYY-MM-DD:YYYY-MM-DD last=YYYY-MM-DD:YYYY-MM-DD gsc=/path/gsc.csv [exclude=1,2,3] [deals=/path/deals.csv] [igvotes=/path/ig-votes.csv] [save=PAGE_ID] [practice] < trending-rank.php
- * The 7 signals (Andrew, Dec 15): 1 page views, 2 card clicks around the site (card views fold in at a low weight),
- * 3 Google searches (Search Console clicks), 4 website clicks, 5 Instagram clicks, 6 reservation, phone and directions
- * clicks, 7 votes (site votes = stats metric "vote" + Instagram comment votes counted by hand in ig-votes.csv:
- * listing_id,votes). Votes are capped: they add at most VOTE_CAP x the listing's score from signals 1 to 6 and never
- * count toward the MIN needed to qualify, so votes alone can't put a listing on the list.
+ * wp eval-file - this=YYYY-MM-DD:YYYY-MM-DD last=YYYY-MM-DD:YYYY-MM-DD gsc=/path/gsc.csv [exclude=1,2,3] [deals=/path/deals.csv] [save=PAGE_ID] [practice] < trending-rank.php
+ * The 7 signals (Andrew, Dec 15, step 4 model): 1 page views, 2 card clicks around the site (card views fold in at a low
+ * weight), 3 Google searches (Search Console clicks), 4 website clicks, 5 Instagram clicks, 6 reservation, phone and
+ * directions clicks, 7 shares (listing page Share button "share_listing" + Trending page "Share to your Story" "share",
+ * "download", "copy_link"). Votes are NOT a ranking signal: they pick the Top 3 from the 7 (trending-top3.php, Tuesday).
+ * exclude= : last week's 7 + anything in the Top 3 in the last 3 weeks (winners.csv), plus the newsletter's picks.
  * deals.csv: listing_id,deal (the hand written deal line in house style; the same line goes on the page, the post and the
  * social CSV). Picks without one get the automatic line and the flag "needs a hand written deal line".
  * Read only unless save=PAGE_ID: then the result goes into that page's meta hhv_trending (the Trending page reads it).
@@ -18,15 +18,12 @@ foreach ( $args ?? array() as $a ) { $p = explode( '=', $a, 2 ); $A[ $p[0] ] = $
 list( $t0, $t1 ) = explode( ':', $A['this'] );
 list( $l0, $l1 ) = explode( ':', $A['last'] );
 $exclude = array_filter( array_map( 'intval', explode( ',', (string) ( $A['exclude'] ?? '' ) ) ) );
-$ig_votes = array();
-if ( ! empty( $A['igvotes'] ) ) foreach ( file( $A['igvotes'], FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES ) as $line ) { $c = str_getcsv( $line ); if ( is_numeric( $c[0] ) ) $ig_votes[ (int) $c[0] ] = (int) ( $c[1] ?? 0 ); }
 $deals = array();
 if ( ! empty( $A['deals'] ) ) foreach ( file( $A['deals'], FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES ) as $line ) { $c = str_getcsv( $line ); if ( is_numeric( $c[0] ) && '' !== trim( $c[1] ?? '' ) ) $deals[ (int) $c[0] ] = trim( $c[1] ); }
 
 /* Weights (Andrew, Dec 9): Google + outbound clicks highest, page views + card clicks next, card views lowest. */
-const W = array( 'google' => 5, 'click_website' => 5, 'click_instagram' => 5, 'click_reservations' => 5, 'click_phone' => 5, 'click_directions' => 5, 'page_view' => 1, 'card_click' => 1, 'card_view' => 0.05 );
-const VOTE_W   = 3;   // per vote (site + Instagram), per day like the other signals
-const VOTE_CAP = 0.5; // votes add at most half of the listing's score from signals 1 to 6
+const W = array( 'google' => 5, 'click_website' => 5, 'click_instagram' => 5, 'click_reservations' => 5, 'click_phone' => 5, 'click_directions' => 5,
+	'share_listing' => 5, 'share' => 5, 'download' => 5, 'copy_link' => 5, 'page_view' => 1, 'card_click' => 1, 'card_view' => 0.05 );
 const FLOOR = 2.0;   // added to both weeks (interest a day), so tiny numbers can't win
 const MIN   = 3.0;   // interest a day needed this week to qualify
 const NEW_DAYS = 14; // published within 14 days of the week's end = "New this week", not ranked
@@ -56,17 +53,14 @@ foreach ( $rows as $r ) {
 	$gs = $g[ $r->post_name ] ?? array( 0, 0 );
 	$tw = $score( $cur[ $id ] ?? array(), $dc, $gs[0], $gdc );
 	$lw = $score( $prev[ $id ] ?? array(), $dl, $gs[1], $gdl );
-	$votes = (int) ( $cur[ $id ]['vote'] ?? 0 ) + (int) ( $ig_votes[ $id ] ?? 0 );
-	$vote_pts = min( VOTE_W * $votes / $dc, VOTE_CAP * $tw ); // signal 7, capped
-	$base = $tw; // qualifying (MIN) uses signals 1 to 6 only
-	$tw += $vote_pts;
+	$base = $tw;
 	$why = hhv_is_paused( $id ) ? 'paused' : ( ( '1' === (string) get_post_meta( $id, 'hhv_paid', true ) || 2 === (int) $r->package_id ) ? 'paid' : ( in_array( $id, $exclude, true ) ? 'recent pick' : '' ) );
 	$spot = $area = null;
 	foreach ( wp_get_post_terms( $id, 'gd_placecategory' ) as $t ) { if ( (int) $t->term_id === hhv_no_happy_hour_term() ) continue; if ( $t->parent ) $spot = $spot ?: $t; else $area = $area ?: $t; }
 	if ( $spot && ! $area ) $area = get_term( $spot->parent, 'gd_placecategory' );
 	$x = array( 'id' => $id, 'name' => hhv_venue_name( html_entity_decode( $r->post_title, ENT_QUOTES ) ), 'url' => get_permalink( $id ),
 		'spot' => $spot ? html_entity_decode( $spot->name ) : '', 'area' => $area ? html_entity_decode( $area->name ) : '',
-		'this' => round( $tw, 2 ), 'last' => round( $lw, 2 ), 'growth' => round( ( $tw + FLOOR ) / ( $lw + FLOOR ), 2 ), 'votes' => $votes, 'vote_pts' => round( $vote_pts, 2 ),
+		'this' => round( $tw, 2 ), 'last' => round( $lw, 2 ), 'growth' => round( ( $tw + FLOOR ) / ( $lw + FLOOR ), 2 ),
 		'raw_this' => ( $cur[ $id ] ?? array() ) + array( 'google' => $gs[0] ), 'raw_last' => ( $prev[ $id ] ?? array() ) + array( 'google' => $gs[1] ), 'why' => $why );
 	if ( $why ) { if ( $base >= MIN ) $out[] = $x; continue; }
 	if ( strtotime( $r->post_date ) > $end - NEW_DAYS * DAY_IN_SECONDS ) { $x['published'] = substr( $r->post_date, 0, 10 ); if ( $base >= MIN ) $new[] = $x; continue; }
@@ -109,6 +103,7 @@ $detail = function ( &$x ) use ( $wpdb, $DT, $deals ) {
 	$np = 0; $n = 0; for ( $i = 1; $i <= 10; $i++ ) if ( '' !== trim( (string) $d["name_$i"] ) ) { $n++; if ( '' === trim( (string) $d["price_$i"] ) ) $np++; }
 	if ( ! $n ) $flags[] = 'no menu items'; elseif ( $np ) $flags[] = "$np of $n menu items have no price";
 	if ( ! trim( (string) $d['business_hours'] ) ) $flags[] = 'no times';
+	if ( $x['photo_w'] < 800 ) $flags[] = 'PHOTO: best photo only ' . $x['photo_w'] . ' px wide, editor replaces it before go live (page card, share image, social)';
 	if ( preg_match_all( '/"(Mo|Tu|We|Th|Fr|Sa|Su) (\d\d):(\d\d)-(\d\d):(\d\d)/', (string) $d['business_hours'], $hm, PREG_SET_ORDER ) ) foreach ( $hm as $h ) {
 		$s = $h[2] * 60 + $h[3]; $e = $h[4] * 60 + $h[5];
 		if ( ( $s >= 360 && $s < 600 ) || ( $e <= $s && $e > 240 ) ) $flags[] = "odd time {$h[1]} {$h[2]}:{$h[3]} to {$h[4]}:{$h[5]}";
