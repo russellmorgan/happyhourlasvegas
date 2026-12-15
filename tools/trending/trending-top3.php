@@ -1,14 +1,16 @@
 <?php
 /**
  * Top 7 Trending, Tuesday: pick this week's Top 3 from the votes (process: ~/hhv/TRENDING-HOW.md).
- * wp eval-file - [igvotes=/path/ig-votes.csv] [nocredit=ID,ID] [save] < trending-top3.php
+ * wp eval-file - [igvotes=/path/ig-votes.csv] [nocredit=ID,ID] [revealed=YYYY-MM-DD] [save] < trending-top3.php
  *   igvotes.csv: listing_id,votes (Instagram comment votes counted by hand until Meta is connected)
  *   nocredit=  : winners whose credit name the editor turned down (the next earliest opt in is used instead; skip several
  *                by repeating the ID: nocredit=4977,4977)
  * Votes = site votes (table wp_hhv_votes, this list) + Instagram votes. Ties: the higher trending score wins (the order
  * of the 7 on the page). Credit: the earliest voter for that winner who typed a name.
- * Read only unless "save": then page meta hhv_trending gets top3 [{id, votes, credit}], final {id: votes}, final_total,
- * revealed (date), which switches the page, the badges and the homepage strip to the results phase. Purge Cloudflare after.
+ * Run it on Tuesday, BEFORE the new 7 is saved (it judges the list on the page).
+ * Read only unless "save": then the result is added to page meta hhv_trending_top3 (history, newest first) with
+ * revealed = the Wednesday after voting closed (or revealed=). From that day the page shows "Last week's Top 3", the
+ * winners get "Top 3 this week" badges, until a newer 7 is saved after it. Purge Cloudflare on the reveal day.
  * Prints TOP3 {...} for newsletter_top3.py (the BigMailer block).
  */
 global $wpdb;
@@ -52,9 +54,11 @@ $out = array( 'list' => $list, 'week' => $meta['week'] ?? '', 'total_votes' => $
 echo 'TOP3 ' . wp_json_encode( $out ) . "\n";
 foreach ( $top as $w ) echo "  {$w['rank']}. {$w['name']}: {$w['votes']} votes ({$w['site']} site + {$w['instagram']} Instagram, {$w['pct']}%)" . ( $w['credit'] ? " | credit: {$w['credit']}" : '' ) . "\n";
 if ( empty( $A['save'] ) ) { echo "READ ONLY. Add save to switch the page to the results.\n"; return; }
-$meta['top3']        = array_map( fn( $w ) => array( 'id' => $w['id'], 'votes' => $w['votes'], 'credit' => $w['credit'] ), $top );
-$meta['final']       = (object) array_column( $rows, 'votes', 'id' );
-$meta['final_total'] = $total;
-$meta['revealed']    = wp_date( 'Y-m-d' );
-update_post_meta( $page->ID, 'hhv_trending', wp_slash( wp_json_encode( $meta ) ) );
-echo "SAVED Top 3 on page {$page->ID}. Purge Cloudflare (Purge Everything) so the page, badges and homepage update.\n";
+$closes   = (string) ( $meta['closes'] ?? '' ) ?: wp_date( 'Y-m-d', strtotime( 'next monday', strtotime( $list . ' 12:00' ) ) );
+$revealed = preg_match( '/^\d{4}-\d{2}-\d{2}$/', (string) ( $A['revealed'] ?? '' ) ) ? $A['revealed'] : wp_date( 'Y-m-d', strtotime( $closes . ' 12:00 +2 days' ) );
+$hist = json_decode( (string) get_post_meta( $page->ID, 'hhv_trending_top3', true ), true );
+$hist = array_values( array_filter( is_array( $hist ) ? $hist : array(), fn( $e ) => ( $e['list'] ?? '' ) !== $list ) );
+array_unshift( $hist, array( 'list' => $list, 'revealed' => $revealed, 'final_total' => $total, 'final' => (object) array_column( $rows, 'votes', 'id' ),
+	'top3' => array_map( fn( $w ) => array( 'id' => $w['id'], 'votes' => $w['votes'], 'pct' => $w['pct'], 'credit' => $w['credit'], 'deal' => $w['deal'] ), $top ) ) );
+update_post_meta( $page->ID, 'hhv_trending_top3', wp_slash( wp_json_encode( array_slice( $hist, 0, 12 ) ) ) );
+echo "SAVED Top 3 of the $list list on page {$page->ID}, shown from $revealed. Purge Cloudflare (Purge Everything) that morning.\n";

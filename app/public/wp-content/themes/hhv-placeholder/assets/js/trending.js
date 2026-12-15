@@ -45,12 +45,8 @@
 
 	function render() {
 		var voted = !! state.pick;
-		if ( 'results' === state.phase ) {
-			say( '' ); // The page shows the Top 3 and the final percentages (server side).
-			return;
-		}
 		if ( ! state.open ) {
-			say( 'closed' === state.phase ? 'Voting is closed. The Top 3 are revealed Tuesday.' : 'Voting opens Thursday with the new Top 7' );
+			say( 'closed' === state.phase ? 'Voting is closed. The Top 3 are revealed in Wednesday\'s newsletter.' : '' );
 			rows.forEach( function ( r ) {
 				r.hidden = true;
 			} );

@@ -12,13 +12,17 @@
  * REST: GET/POST /wp-json/hhv/v1/vote, POST /wp-json/hhv/v1/vote/credit. Responses are never cached (no-store headers
  * for browsers and Cloudflare).
  *
- * The week (model of Dec 15 2026, ~/hhv/TRENDING-HOW.md), Las Vegas time:
- *   open     Thursday to Monday: visitors vote for their favorite of the 7.
- *   closed   Tuesday 00:00 until the Top 3 are saved: "Voting is closed. The Top 3 are revealed Tuesday."
- *   results  once tools/trending/trending-top3.php has saved the Top 3 for this list (meta keys top3, final,
- *            final_total), until a new list is saved Thursday: Top 3 at the top of the page, "Top 3 this week" badges,
- *            final percentages (site + Instagram votes) on all 7, "Voted in by [name]" (earliest opt in per winner).
- * Option hhv_vote_test_state = open | closed | results forces a phase (staging tests only, never on live).
+ * The week (model of Dec 15 2026 evening, ~/hhv/TRENDING-HOW.md), Las Vegas time:
+ *   Tuesday evening   the new 7 is saved (trending-rank.php save=): voting opens right away and runs to the Monday after,
+ *                     11:59 pm (meta "closes", default = first Monday after "updated").
+ *   closed            after that Monday until the next 7 is saved: "Voting is closed. The Top 3 are revealed in
+ *                     Wednesday's newsletter."
+ *   winners           trending-top3.php saves the list's Top 3 (page meta hhv_trending_top3, a history list of
+ *                     {list, revealed, final_total, top3:[{id, votes, pct, credit, deal}]}). Shown from the "revealed"
+ *                     Wednesday until a newer 7 is saved after it (next Tuesday evening): "Last week's Top 3" at the top
+ *                     of the Trending page, "Top 3 this week" badges on cards and listing pages, "Voted in by [name]".
+ * Option hhv_vote_test_state = open | closed | results forces the vote phase (results = open + the latest winners shown
+ * whatever the dates). Staging tests only, never on live.
  */
 
 const HHV_TREND_SLUG     = 'trending-happy-hours-las-vegas';
@@ -50,10 +54,11 @@ function hhv_trending_data() {
 		'items'   => array_values( array_filter( (array) ( $raw['items'] ?? array() ), $ok ) ),
 		'almost'  => array_values( array_filter( (array) ( $raw['almost'] ?? array() ), $ok ) ),
 		'new'     => array_values( array_filter( (array) ( $raw['new'] ?? array() ), fn( $id ) => $ok( array( 'id' => $id ) ) ) ),
-		'top3'    => array_values( array_filter( (array) ( $raw['top3'] ?? array() ), $ok ) ), // [{id, votes, credit}]
-		'final'   => array_map( 'intval', (array) ( $raw['final'] ?? array() ) ),            // id => votes (site + Instagram)
-		'final_total' => (int) ( $raw['final_total'] ?? 0 ),
+		'closes'  => (string) ( $raw['closes'] ?? '' ),
 	);
+	if ( ! $data['closes'] && $data['updated'] ) { // the first Monday after the list went live
+		$data['closes'] = wp_date( 'Y-m-d', strtotime( 'next monday', strtotime( $data['updated'] . ' 12:00' ) ) );
+	}
 	return $data;
 }
 
@@ -72,40 +77,63 @@ function hhv_trending_url() {
 	return $page ? get_permalink( $page ) : home_url( '/' . HHV_TREND_SLUG . '/' );
 }
 
-/** This week's phase: open | closed | results (see the top of this file). */
+/** Vote phase of the 7 on the page: open | closed (see the top of this file). */
 function hhv_trending_phase() {
 	static $phase = null;
 	if ( null !== $phase ) {
 		return $phase;
 	}
-	$top3 = (bool) hhv_trending_data()['top3'];
 	$test = (string) get_option( 'hhv_vote_test_state' );
 	if ( in_array( $test, array( 'open', 'closed', 'results' ), true ) ) {
-		$phase = 'results' === $test && ! $top3 ? 'closed' : $test;
-	} elseif ( $top3 ) {
-		$phase = 'results';
-	} else {
-		$phase = in_array( (int) wp_date( 'N' ), array( 4, 5, 6, 7, 1 ), true ) ? 'open' : 'closed';
+		return $phase = 'closed' === $test ? 'closed' : 'open';
 	}
-	return $phase;
+	$d     = hhv_trending_data();
+	$today = wp_date( 'Y-m-d' );
+	return $phase = $d['items'] && $d['updated'] <= $today && $today <= $d['closes'] ? 'open' : 'closed';
 }
 
-/** Is the listing one of this week's Top 3 (results phase only)? */
+/** The Top 3 on show (last week's winners), or null: from its reveal day until a newer 7 is saved after it. */
+function hhv_trending_winners() {
+	static $w = false;
+	if ( false !== $w ) {
+		return $w;
+	}
+	$w    = null;
+	$page = hhv_trending_page();
+	$all  = $page ? json_decode( (string) get_post_meta( $page->ID, 'hhv_trending_top3', true ), true ) : null;
+	if ( ! is_array( $all ) || ! $all ) {
+		return $w;
+	}
+	$force = 'results' === get_option( 'hhv_vote_test_state' );
+	$today = wp_date( 'Y-m-d' );
+	$list  = hhv_trending_data()['updated'];
+	usort( $all, fn( $a, $b ) => strcmp( (string) ( $b['revealed'] ?? '' ), (string) ( $a['revealed'] ?? '' ) ) );
+	foreach ( $all as $e ) {
+		$rev = (string) ( $e['revealed'] ?? '' );
+		if ( $force || ( $rev && $rev <= $today && $list <= $rev ) ) {
+			$ok = fn( $i ) => ! empty( $i['id'] ) && 'publish' === get_post_status( $i['id'] ) && ! hhv_is_paused( $i['id'] );
+			$e['top3'] = array_values( array_filter( (array) ( $e['top3'] ?? array() ), $ok ) );
+			$w = $e['top3'] ? $e : null;
+			break;
+		}
+	}
+	return $w;
+}
+
+/** Is the listing one of the Top 3 on show? */
 function hhv_trending_is_top3( $id ) {
-	return 'results' === hhv_trending_phase() && in_array( (int) $id, array_map( fn( $i ) => (int) $i['id'], hhv_trending_data()['top3'] ), true );
+	$w = hhv_trending_winners();
+	return $w && in_array( (int) $id, array_map( fn( $i ) => (int) $i['id'], $w['top3'] ), true );
 }
 
 /**
- * "Trending #3 this week" badge, or "Top 3 this week" for a winner in the results phase (dark, gold outline: solid gold
+ * "Trending #3 this week" badge, or "Top 3 this week" for one of the winners on show (dark, gold outline: solid gold
  * means paid). $top3_only: only the Top 3 badge (cards on the Trending page, which already show the rank number).
  */
 function hhv_trending_badge( $id, $tag = 'span', $top3_only = false ) {
-	$n = hhv_trending_rank( $id );
-	if ( ! $n ) {
-		return '';
-	}
+	$n    = hhv_trending_rank( $id );
 	$top3 = hhv_trending_is_top3( $id );
-	if ( $top3_only && ! $top3 ) {
+	if ( ( ! $n && ! $top3 ) || ( $top3_only && ! $top3 ) ) {
 		return '';
 	}
 	$text = $top3 ? 'Top 3 this week' : 'Trending #' . $n . ' this week';
@@ -143,7 +171,7 @@ function hhv_votes_install() {
 }
 add_action( 'admin_init', 'hhv_votes_install' );
 
-/** Voting is open Thursday to Monday, Las Vegas time (the new Top 7 drops Thursday). */
+/** Voting is open from the Tuesday evening save to Monday 11:59 pm, Las Vegas time. */
 function hhv_vote_open() {
 	return 'open' === hhv_trending_phase();
 }
@@ -208,7 +236,7 @@ add_action( 'rest_api_init', function () {
 					return hhv_vote_response( array( 'code' => 'stale', 'message' => 'This list has changed. Reload the page to see the new Top 7.' ) + hhv_vote_state( $list ), 409 );
 				}
 				if ( ! hhv_vote_open() ) {
-					return hhv_vote_response( array( 'code' => 'closed', 'message' => 'Voting opens Thursday with the new Top 7.' ) + hhv_vote_state( $list ), 403 );
+					return hhv_vote_response( array( 'code' => 'closed', 'message' => 'Voting is closed. The Top 3 are revealed in Wednesday\'s newsletter.' ) + hhv_vote_state( $list ), 403 );
 				}
 				if ( '' !== trim( (string) $req->get_param( 'website' ) ) || $is_bot( $req ) ) {
 					return hhv_vote_response( hhv_vote_state( $list ) ); // Bots: looks fine, nothing saved.
