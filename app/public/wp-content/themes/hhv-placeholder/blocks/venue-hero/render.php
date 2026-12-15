@@ -45,6 +45,7 @@ $dialog   = wp_unique_id( 'hhv-photos-' );
 		<?php if ( $status ) : ?>
 			<span class="hhv-vhero__status hhv-label"><span aria-hidden="true">●</span> <?php echo esc_html( hhv_status_label( $status ) ); ?></span>
 		<?php endif; ?>
+		<?php echo $v['paused'] ? '' : hhv_trending_badge( $v['id'], 'a' ); // "Trending #3 this week" (inc/trending.php), escaped there. ?>
 		<h1 class="hhv-display hhv-hero hhv-vhero__name"><?php echo esc_html( $v['name'] ); ?></h1>
 		<?php if ( $subtitle ) : ?><p class="hhv-vhero__sub"><?php echo esc_html( $subtitle ); ?></p><?php endif; ?>
 		<?php if ( $v['paused'] ) : // "No Happy Hour" listing (0.2.46): say so before anything else. ?>

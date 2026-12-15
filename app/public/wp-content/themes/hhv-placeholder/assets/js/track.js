@@ -6,7 +6,7 @@
 	if ( ! cfg || ! cfg.url || ! navigator.sendBeacon ) {
 		return;
 	}
-	var batch = { p: 0, c: [], k: [], o: [] };
+	var batch = { p: 0, c: [], k: [], o: [], e: [] };
 	var seen = {};
 	var ga = function ( name, params ) {
 		if ( typeof window.gtag === 'function' ) {
@@ -97,15 +97,22 @@
 		}
 	}, true );
 
+	// Top 7 page events (assets/js/trending.js): our own stats + a GA4 event ("hhv_" + type).
+	window.hhvTrackEvent = function ( id, type, params ) {
+		batch.e.push( [ id, type ] );
+		ga( 'hhv_' + type, Object.assign( { listing_id: id }, params || {} ) );
+		send();
+	};
+
 	function send() {
-		if ( ! batch.p && ! batch.c.length && ! batch.k.length && ! batch.o.length ) {
+		if ( ! batch.p && ! batch.c.length && ! batch.k.length && ! batch.o.length && ! batch.e.length ) {
 			return;
 		}
 		var body = JSON.stringify( batch );
 		var blob = new Blob( [ body ], { type: 'application/json' } );
 		if ( navigator.sendBeacon( cfg.url, blob ) ) {
 			// Each view / click is sent once: what's left in the queue goes next time.
-			batch = { p: 0, c: [], k: [], o: [] };
+			batch = { p: 0, c: [], k: [], o: [], e: [] };
 		}
 	}
 

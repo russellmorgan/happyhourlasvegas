@@ -1,0 +1,11 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "hhv/trending-strip",
+	"title": "Trending this week (strip)",
+	"category": "hhv",
+	"icon": "chart-line",
+	"description": "Homepage strip: this week's Top 7 numbers 1 to 3 and a button to the Top 7 page. Hidden when there is no list.",
+	"supports": { "html": false },
+	"render": "file:./render.php"
+}

@@ -10,6 +10,9 @@
  *   page_view     the listing page was opened
  *   click_website | click_instagram | click_reservations | click_phone | click_directions | click_other
  *                 outside links on the listing page (type from data-hhv-link, else from the address)
+ *   vote          a Top 7 vote for the listing (inc/trending.php)
+ *   share | download | copy_link | follow   Top 7 page, after voting: share image shared / downloaded, link copied,
+ *                 "Follow @happyhourvegas" clicked (listing = the visitor's pick)
  * Not counted: logged-in editors/admins, obvious bots, more than 120 batches per visitor per 10 minutes.
  * Google Analytics 4 (gtag on live, via the WPCode header) gets the outside-link clicks + listing views as events from
  * track.js; card views stay in this table only (one GA event per card would flood GA).
@@ -17,7 +20,8 @@
  */
 
 const HHV_STATS_DB_VERSION = '1';
-const HHV_STATS_METRICS    = array( 'card_view', 'card_click', 'page_view', 'click_website', 'click_instagram', 'click_reservations', 'click_phone', 'click_directions', 'click_other' );
+const HHV_STATS_METRICS    = array( 'card_view', 'card_click', 'page_view', 'click_website', 'click_instagram', 'click_reservations', 'click_phone', 'click_directions', 'click_other', 'vote', 'share', 'download', 'copy_link', 'follow' );
+const HHV_STATS_EVENTS     = array( 'share', 'download', 'copy_link', 'follow' ); // Top 7 Trending page (assets/js/trending.js); 'vote' is counted by the vote endpoint (inc/trending.php).
 
 function hhv_stats_table() {
 	return $GLOBALS['wpdb']->prefix . 'hhv_stats';
@@ -68,7 +72,7 @@ function hhv_stats_add( $counts ) {
 	return count( $rows );
 }
 
-/** The beacon endpoint. Body (JSON): {"p": listing page id or 0, "c": [card ids seen], "k": [card ids clicked], "o": [[id, type], ...]}. */
+/** The beacon endpoint. Body (JSON): {"p": listing page id or 0, "c": [card ids seen], "k": [card ids clicked], "o": [[id, type], ...], "e": [[id, event], ...]}. */
 add_action( 'rest_api_init', function () {
 	register_rest_route( 'hhv/v1', '/t', array(
 		'methods'             => 'POST',
@@ -114,6 +118,12 @@ add_action( 'rest_api_init', function () {
 					$add( $o[0] ?? 0, 'click_' . $type );
 				}
 			}
+			foreach ( array_slice( (array) ( $b['e'] ?? array() ), 0, 10 ) as $e ) {
+				$type = is_array( $e ) ? sanitize_key( (string) ( $e[1] ?? '' ) ) : '';
+				if ( in_array( $type, HHV_STATS_EVENTS, true ) ) {
+					$add( $e[0] ?? 0, $type );
+				}
+			}
 			hhv_stats_add( $counts );
 			return $skip;
 		},
@@ -138,7 +148,7 @@ add_action( 'add_meta_boxes_gd_place', function () {
 			echo '<p>Stats table not set up yet.</p>';
 			return;
 		}
-		$labels = array( 'card_view' => 'Card views', 'card_click' => 'Card clicks', 'page_view' => 'Listing page views', 'click_website' => 'Website clicks', 'click_instagram' => 'Instagram clicks', 'click_reservations' => 'Reservation clicks', 'click_phone' => 'Phone taps', 'click_directions' => 'Directions clicks', 'click_other' => 'Other link clicks' );
+		$labels = array( 'card_view' => 'Card views', 'card_click' => 'Card clicks', 'page_view' => 'Listing page views', 'click_website' => 'Website clicks', 'click_instagram' => 'Instagram clicks', 'click_reservations' => 'Reservation clicks', 'click_phone' => 'Phone taps', 'click_directions' => 'Directions clicks', 'click_other' => 'Other link clicks', 'vote' => 'Top 7 votes', 'share' => 'Top 7 shares', 'download' => 'Top 7 image downloads', 'copy_link' => 'Top 7 link copies', 'follow' => 'Top 7 follow clicks' );
 		$w = hhv_stats_totals( $post->ID, 7 );
 		$m = hhv_stats_totals( $post->ID, 30 );
 		echo '<table class="widefat striped" style="border:0"><thead><tr><th></th><th>7 days</th><th>30 days</th></tr></thead><tbody>';

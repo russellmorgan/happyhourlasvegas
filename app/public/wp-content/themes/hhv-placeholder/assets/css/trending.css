@@ -38,3 +38,92 @@
 	.hhv-trend__first .hhv-trend__rank, .hhv-trend__rank { font-size: 40px; min-width: 46px; top: -10px; left: -6px; }
 	.hhv-trend__list { grid-template-columns: 1fr; gap: 30px; margin-top: 32px; }
 }
+
+/* ---------- 0.2.52: votes, box after voting, How it works, Instagram post, badges, homepage strip ---------- */
+.hhv-btn--outline { background: var(--hhv-teal-deep); color: var(--hhv-cream) !important; box-shadow: inset 0 0 0 2px var(--hhv-gold); }
+.hhv-btn--outline:hover { background: var(--hhv-teal); }
+.hhv-trend [hidden] { display: none !important; } /* our display rules must never beat the hidden attribute */
+
+/* "My pick" row under each card */
+.hhv-trend__votenote { margin: 10px 0 0; font-family: var(--font-label); font-size: 15px; letter-spacing: .04em; color: var(--hhv-gold); }
+.hhv-votebox__hp { position: absolute !important; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.hhv-vote { margin-top: 10px; }
+.hhv-vote__btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 18px; border: 0; border-radius: var(--radius-sm); background: rgba(13, 13, 13, .55); box-shadow: inset 0 0 0 2px var(--hhv-gold); color: var(--hhv-cream); font-family: var(--font-label); font-weight: 600; font-size: 15px; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+.hhv-vote__btn::before { content: "☆"; color: var(--hhv-gold); font-size: 18px; letter-spacing: 0; }
+.hhv-vote__btn:hover { background: var(--hhv-teal); }
+.hhv-vote__btn:disabled { opacity: .6; cursor: wait; }
+.hhv-vote.is-pick .hhv-vote__btn { color: var(--hhv-gold); }
+.hhv-vote.is-pick .hhv-vote__btn::before { content: "★"; }
+.hhv-vote__result { margin: 6px 0 4px; font-size: 14px; color: var(--hhv-cream); }
+.hhv-vote__result:empty { display: none; }
+.hhv-vote.is-pick .hhv-vote__result { color: var(--hhv-gold); font-weight: 600; }
+.hhv-vote__bar { display: none; height: 6px; border-radius: 3px; background: rgba(239, 227, 196, .14); overflow: hidden; }
+.hhv-vote.is-voted .hhv-vote__bar { display: block; }
+.hhv-vote__bar span { display: block; height: 100%; width: 0; background: rgba(239, 227, 196, .55); transition: width .6s var(--ease-pop); }
+.hhv-vote.is-pick .hhv-vote__bar span { background: var(--hhv-gold); }
+@media (min-width: 701px) {
+	/* No. 1: the vote row sits in the text column, level with the bottom of the photo */
+	.hhv-trend__first .hhv-vote { position: absolute; left: calc((100% - 32px) * .6078 + 32px); right: 0; bottom: 0; margin: 0; }
+}
+
+/* Box after voting */
+.hhv-votebox { box-sizing: border-box; width: min(460px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 26px 22px 22px; border: 0; border-radius: var(--radius-lg); background: var(--hhv-teal); box-shadow: inset 0 0 0 2px var(--hhv-gold), var(--shadow-frame); color: var(--hhv-cream); text-align: center; }
+.hhv-votebox::backdrop { background: rgba(10, 20, 22, .78); }
+.hhv-votebox__x { position: absolute; top: 6px; right: 8px; width: 44px; height: 44px; border: 0; background: none; color: var(--hhv-cream); font-size: 30px; line-height: 1; cursor: pointer; }
+.hhv-votebox__eyebrow { margin: 0; font-family: var(--font-eyebrow); font-style: italic; color: var(--hhv-gold); }
+.hhv-votebox__title { margin: 2px 0 4px; font-size: 40px; line-height: 1; color: var(--hhv-cream); text-shadow: var(--shadow-display); }
+.hhv-votebox__result { margin: 0 0 16px; font-size: 15px; }
+.hhv-votebox__preview { display: block; width: 150px; height: auto; margin: 0 auto 14px; border-radius: var(--radius-md); box-shadow: 0 6px 18px rgba(0, 0, 0, .4); }
+.hhv-votebox .hhv-btn { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 100%; min-width: 0; min-height: 48px; white-space: normal; text-align: center; line-height: 1.2; }
+.hhv-votebox__share { font-size: 16px; }
+.hhv-votebox__alt { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.hhv-votebox__alt[hidden] { display: none; }
+.hhv-votebox__status { min-height: 1.4em; margin: 8px 0; font-size: 14px; color: var(--hhv-gold); }
+.hhv-votebox__follow { margin-top: 4px; }
+.hhv-votebox__inbox { margin: 14px 0 0; padding: 6px; border: 0; background: none; color: var(--hhv-cream); font-size: 14px; text-decoration: underline; cursor: pointer; }
+.hhv-votebox__news { margin-top: 8px; text-align: left; }
+.hhv-votebox__news .hhv-newsletter form { flex-wrap: wrap; }
+.hhv-votebox__news .hhv-newsletter__note { color: var(--text-on-dark-muted); }
+.hhv-votebox__credit { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--rule-gold); text-align: left; }
+.hhv-votebox__credit label { display: block; margin-bottom: 6px; font-size: 14px; }
+.hhv-votebox__creditrow { display: flex; gap: 8px; }
+.hhv-votebox__creditrow .hhv-input { flex: 1; min-width: 0; }
+.hhv-votebox__creditrow .hhv-btn { width: auto; flex: none; }
+
+/* Instagram post */
+.hhv-trend__ig { text-align: center; border-top: 1px solid var(--rule-gold); }
+.hhv-trend__ig p { margin: 6px auto 16px; }
+.hhv-trend__igpost { display: flex; justify-content: center; margin-bottom: 16px; }
+.hhv-trend__igpost .instagram-media { margin: 0 auto !important; }
+
+/* Almost trending */
+.hhv-trend__almost { border-top: 1px solid var(--rule-gold); }
+
+/* How it works */
+.hhv-trend__how { border-top: 1px solid var(--rule-gold); }
+.hhv-trend__how .hhv-wrap > * { max-width: 68ch; }
+.hhv-trend__how p { margin: 10px 0 0; }
+.hhv-trend__signals { margin: 6px 0 4px; padding-left: 1.4em; columns: 2; column-gap: 32px; }
+.hhv-trend__signals li { margin: 3px 0; break-inside: avoid; }
+.hhv-trend__signals li::marker { color: var(--hhv-gold); font-family: var(--font-label); font-weight: 600; }
+.hhv-trend__how a { color: var(--hhv-gold); }
+@media (max-width: 700px) { .hhv-trend__signals { columns: 1; } }
+
+/* "Trending #3 this week": cards (on the photo) + listing pages. Dark, gold outline: solid gold means paid. */
+.hhv-trendtag { display: inline-block; padding: 4px 9px 3px; border-radius: var(--radius-sm); background: rgba(13, 13, 13, .82); box-shadow: inset 0 0 0 1.5px var(--hhv-gold); color: var(--hhv-cream); font-family: var(--font-label); font-weight: 600; font-size: 13px; line-height: 1.2; letter-spacing: .06em; text-transform: uppercase; text-decoration: none; }
+.hhv-img .hhv-trendtag { position: absolute; z-index: 2; top: 8px; left: 8px; }
+a.hhv-trendtag:hover { background: var(--hhv-teal); }
+.hhv-vhero__head .hhv-trendtag { margin-bottom: 8px; }
+.hhv-img .hhv-trend__rank { top: 8px; left: 8px; min-width: 40px; padding: 3px 8px 0; font-size: 34px; }
+
+/* Homepage strip */
+.hhv-trend-strip { border-top: 1px solid var(--rule-gold); }
+.hhv-trend-strip__head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+.hhv-trend-strip__head .hhv-h2 { margin: 0; }
+.hhv-trend-strip__btn--end { display: none; }
+@media (max-width: 700px) {
+	.hhv-trend-strip__head .hhv-trend-strip__btn { display: none; }
+	.hhv-trend-strip__btn--end { display: block; margin-top: 16px; text-align: center; }
+	.hhv-img .hhv-trend__rank { top: 4px; left: 4px; min-width: 30px; font-size: 26px; padding: 2px 6px 0; }
+	.hhv-img .hhv-trendtag { top: 6px; left: 6px; font-size: 11px; padding: 3px 6px 2px; }
+}

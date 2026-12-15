@@ -253,14 +253,15 @@ function hhv_img( $src, $alt = '', $label = '', $attrs = '' ) {
 /**
  * Venue card used by grids and pickers.
  * $args: size ('' | 'lg'), take (bool), deal (bool), place (eyebrow override), label (small tag on the photo, e.g. "Featured"),
- * deal_text (hand written deal line, replaces the automatic one), note (small line under the deal, escaped HTML).
+ * deal_text (hand written deal line, replaces the automatic one), note (small line under the deal, escaped HTML),
+ * rank (Top 7 rank badge on the photo, homepage strip), trend (false: no "Trending #N this week" tag, e.g. on the Top 7 page).
  */
 function hhv_venue_card( $post, $args = array() ) {
 	$v = hhv_venue( $post );
 	if ( ! $v ) {
 		return '';
 	}
-	$args = wp_parse_args( $args, array( 'size' => '', 'take' => false, 'deal' => false, 'place' => null, 'label' => '', 'deal_text' => '', 'note' => '' ) );
+	$args = wp_parse_args( $args, array( 'size' => '', 'take' => false, 'deal' => false, 'place' => null, 'label' => '', 'deal_text' => '', 'note' => '', 'rank' => 0, 'trend' => true ) );
 	$place = $args['place'] ?? hhv_venue_place( $v );
 	$deal  = '' !== $args['deal_text'] ? $args['deal_text'] : ( $args['deal'] ? $v['deal'] : '' ); // deal_text: hand written line (Trending page)
 	return sprintf(
@@ -269,13 +270,18 @@ function hhv_venue_card( $post, $args = array() ) {
 		$args['label'] ? ' hhv-card--tagged' : '',
 		esc_url( $v['url'] ),
 		(int) $v['id'],
-		hhv_img( $v['image'], '', $args['label'] ),
+		hhv_card_badges( hhv_img( $v['image'], '', $args['label'] ), $args['rank'] ? '<span class="hhv-trend__rank" aria-label="' . esc_attr( 'Number ' . (int) $args['rank'] ) . '">' . (int) $args['rank'] . '</span>' : ( $args['trend'] ? hhv_trending_badge( $v['id'] ) : '' ) ),
 		$place ? '<span class="hhv-eyebrow">' . esc_html( $place ) . '</span>' : '',
 		esc_html( $v['name'] ),
 		$args['take'] && $v['take'] ? '<p class="hhv-card__take">' . esc_html( wp_trim_words( $v['take'], 22 ) ) . '</p>' : '',
 		$deal ? '<span class="hhv-deal">' . esc_html( $deal ) . '</span>' : '',
 		$args['note'] ? '<span class="hhv-card__note">' . $args['note'] . '</span>' : '' // note: trusted theme markup (escape before passing)
 	);
+}
+
+/** Puts a badge inside the card photo (last thing in the .hhv-img span). */
+function hhv_card_badges( $img, $badge ) {
+	return $badge ? substr_replace( $img, $badge, strrpos( $img, '</span>' ), 0 ) : $img;
 }
 
 /* ---------- Landing pages (pages using the page-landing template + ACF "Landing settings") ---------- */
