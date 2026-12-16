@@ -150,3 +150,5 @@ a.hhv-trendtag:hover { background: var(--hhv-teal); }
 @media (max-width: 700px) { .hhv-cards.hhv-best__card { grid-template-columns: 1fr; } .hhv-best__item--latest .hhv-best__head { font-size: 24px; } }
 .hhv-best__contenders { margin-top: 20px; }
 @media (max-width: 700px) { .hhv-cards.hhv-best__contenders { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; } .hhv-best__contenders .hhv-card__title { font-size: 20px; } .hhv-best__contenders .hhv-img .hhv-trendtag { font-size: 9px; } }
+.hhv-trend__igvote { margin: 6px 0 0; font-size: 15px; color: var(--hhv-cream); }
+.hhv-trend__igvote a { color: var(--hhv-gold); }

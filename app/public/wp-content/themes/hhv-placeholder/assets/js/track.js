@@ -6,7 +6,7 @@
 	if ( ! cfg || ! cfg.url || ! navigator.sendBeacon ) {
 		return;
 	}
-	var batch = { p: 0, c: [], k: [], o: [], e: [] };
+	var batch = { p: 0, c: [], k: [], o: [], e: [], v: null, s: 0 };
 	var seen = {};
 	var ga = function ( name, params ) {
 		if ( typeof window.gtag === 'function' ) {
@@ -21,6 +21,37 @@
 		batch.p = listing; // Counted once (the batch is emptied after sending).
 		ga( 'hhv_listing_view', { listing_id: listing } );
 	}
+
+	// 7-7-7 scorecard (0.2.58): a visit to the Trending page, Best page or weekly post + where it came from.
+	var store = function ( k, v ) {
+		try {
+			return undefined === v ? window.sessionStorage.getItem( k ) : ( null === v ? window.sessionStorage.removeItem( k ) : window.sessionStorage.setItem( k, v ) );
+		} catch ( err ) {
+			return null;
+		}
+	};
+	if ( cfg.page ) {
+		var utm = ( new URLSearchParams( window.location.search ).get( 'utm_source' ) || '' ).toLowerCase();
+		var ref = '';
+		try {
+			ref = document.referrer ? new URL( document.referrer ).hostname.toLowerCase() : '';
+		} catch ( err ) {}
+		var src = /instagram|^ig$/.test( utm ) ? 'instagram' : /newsletter|bigmailer|email/.test( utm ) ? 'newsletter' : /google/.test( utm ) ? 'google'
+			: 'strip' === store( 'hhv_from' ) ? 'strip' : /(^|\.)google\./.test( ref ) ? 'google' : /(^|\.)instagram\.com$/.test( ref ) ? 'instagram' : 'other';
+		store( 'hhv_from', null );
+		batch.v = [ cfg.page, src ];
+	}
+	// Homepage strip clicks; a click to the Trending page marks that visit as "from the strip".
+	document.addEventListener( 'click', function ( e ) {
+		var a = e.target.closest && e.target.closest( '.hhv-trend-strip a' );
+		if ( a ) {
+			batch.s += 1;
+			if ( /trending-happy-hours-las-vegas/.test( a.getAttribute( 'href' ) || '' ) ) {
+				store( 'hhv_from', 'strip' );
+			}
+			send();
+		}
+	}, true );
 
 	// Card views: at least half of the card on screen.
 	if ( 'IntersectionObserver' in window ) {
@@ -105,14 +136,14 @@
 	};
 
 	function send() {
-		if ( ! batch.p && ! batch.c.length && ! batch.k.length && ! batch.o.length && ! batch.e.length ) {
+		if ( ! batch.p && ! batch.c.length && ! batch.k.length && ! batch.o.length && ! batch.e.length && ! batch.v && ! batch.s ) {
 			return;
 		}
 		var body = JSON.stringify( batch );
 		var blob = new Blob( [ body ], { type: 'application/json' } );
 		if ( navigator.sendBeacon( cfg.url, blob ) ) {
 			// Each view / click is sent once: what's left in the queue goes next time.
-			batch = { p: 0, c: [], k: [], o: [], e: [] };
+			batch = { p: 0, c: [], k: [], o: [], e: [], v: null, s: 0 };
 		}
 	}
 

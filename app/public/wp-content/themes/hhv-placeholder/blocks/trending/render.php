@@ -66,6 +66,7 @@ $card = function ( $i, $n, $size ) {
 		<div class="hhv-wrap">
 			<h2 class="hhv-display hhv-h2">This Week's Top <?php echo count( $items ); ?></h2>
 			<p class="hhv-trend__votenote" data-hhv-vote-note<?php echo 'closed' === $phase ? '' : ' hidden'; ?>><?php echo 'closed' === $phase ? 'Voting is closed. The Best Happy Hour of the week is revealed in Wednesday\'s newsletter.' : ''; ?></p>
+			<p class="hhv-trend__igvote" data-hhv-igvote<?php echo 'closed' === $phase ? ' hidden' : ''; ?>>Or vote on Instagram: comment your fave's number on our <a href="<?php echo esc_url( $post ?: $ig ); ?>" target="_blank" rel="noopener">@<?php echo esc_html( $handle ); ?> 7-7-7 post</a>.</p>
 			<p class="hhv-votebox__hp" aria-hidden="true"><label>Leave empty <input type="text" name="website" tabindex="-1" autocomplete="off" data-hhv-hp></label></p>
 			<div class="hhv-trend__first"><?php echo $card( $items[0], 1, 'lg' ); // phpcs:ignore WordPress.Security.EscapeOutput ?></div>
 			<?php if ( count( $items ) > 1 ) : ?>
@@ -88,7 +89,7 @@ $card = function ( $i, $n, $size ) {
 	<section class="hhv-band hhv-trend__ig">
 		<div class="hhv-wrap">
 			<h2 class="hhv-display hhv-h2">Vote on Instagram</h2>
-			<p>Comment with your favorite on this week's post. Instagram votes count too.</p>
+			<p>Comment your fave's number (1 to 7) on this week's post. Instagram votes count too.</p>
 			<div class="hhv-trend__igpost">
 				<blockquote class="instagram-media" data-instgrm-permalink="<?php echo esc_url( $post ); ?>?utm_source=ig_embed" data-instgrm-version="14"><a href="<?php echo esc_url( $post ); ?>" target="_blank" rel="noopener">View this post on Instagram</a></blockquote>
 				<script async src="https://www.instagram.com/embed.js"></script>
@@ -101,7 +102,7 @@ $card = function ( $i, $n, $size ) {
 	<section class="hhv-band hhv-trend__how" id="how-it-works">
 		<div class="hhv-wrap">
 			<h2 class="hhv-display hhv-h2">How it works</h2>
-			<p>Every week, we bring you the top 7 trending Las Vegas happy hours over the last 7 days. Tap "My Fave" to vote for your favorite. The happy hour with the most votes is crowned <?php echo $best ? '<a href="' . esc_url( $best ) . '">Best Las Vegas Happy Hour</a>' : 'Best Las Vegas Happy Hour'; // phpcs:ignore WordPress.Security.EscapeOutput ?> of the week.</p>
+			<p>Every week, we bring you the top 7 trending Las Vegas happy hours over the last 7 days. Tap "My Fave" to vote for your favorite. Votes on our site and comments on our Instagram post both count. The happy hour with the most votes is crowned <?php echo $best ? '<a href="' . esc_url( $best ) . '">Best Las Vegas Happy Hour</a>' : 'Best Las Vegas Happy Hour'; // phpcs:ignore WordPress.Security.EscapeOutput ?> of the week.</p>
 			<p><strong>Can't be bought:</strong> paid Featured venues never make the list.</p>
 			<p><strong>Don't miss next week's 7-7-7:</strong> <a href="<?php echo esc_url( $ig ); ?>" target="_blank" rel="noopener" data-hhv-follow>follow @<?php echo esc_html( $handle ); ?></a> or <a href="#newsletter">join the newsletter</a>.</p>
 		</div>

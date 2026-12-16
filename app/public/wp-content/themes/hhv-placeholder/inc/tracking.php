@@ -14,6 +14,12 @@
  *   share | download | copy_link | follow   Top 7 page, after voting: share image shared / downloaded, link copied,
  *                 "Follow @happyhourvegas" clicked (listing = the visitor's pick)
  *   share_listing the Share button on the listing page was used (shared, not just tapped)
+ *   share_tap     "Share to your Story" tapped on the Top 7 page (share = the share sheet completed) (0.2.58)
+ * Page visits (0.2.58, table {prefix}hhv_page_stats: day, page, source, metric, n) for the weekly 7-7-7 scorecard:
+ *   page   trending | best | post (a weekly post tagged top-7-trending) | home (homepage strip clicks only)
+ *   source google | instagram | newsletter | strip (came from the homepage strip) | other  (utm_source first, then the
+ *          referrer; no cookies: the strip flag lives in sessionStorage for one hop)
+ *   metric view | strip_click
  * Not counted: logged-in editors/admins, obvious bots, more than 120 batches per visitor per 10 minutes.
  * Google Analytics 4 (gtag on live, via the WPCode header) gets the outside-link clicks + listing views as events from
  * track.js; card views stay in this table only (one GA event per card would flood GA).
@@ -21,8 +27,8 @@
  */
 
 const HHV_STATS_DB_VERSION = '1';
-const HHV_STATS_METRICS    = array( 'card_view', 'card_click', 'page_view', 'click_website', 'click_instagram', 'click_reservations', 'click_phone', 'click_directions', 'click_other', 'vote', 'share', 'download', 'copy_link', 'follow', 'share_listing' );
-const HHV_STATS_EVENTS     = array( 'share', 'download', 'copy_link', 'follow', 'share_listing' ); // Top 7 Trending page (assets/js/trending.js); 'vote' is counted by the vote endpoint (inc/trending.php).
+const HHV_STATS_METRICS    = array( 'card_view', 'card_click', 'page_view', 'click_website', 'click_instagram', 'click_reservations', 'click_phone', 'click_directions', 'click_other', 'vote', 'share', 'download', 'copy_link', 'follow', 'share_listing', 'share_tap' );
+const HHV_STATS_EVENTS     = array( 'share', 'download', 'copy_link', 'follow', 'share_listing', 'share_tap' ); // Top 7 Trending page (assets/js/trending.js); 'vote' is counted by the vote endpoint (inc/trending.php).
 
 function hhv_stats_table() {
 	return $GLOBALS['wpdb']->prefix . 'hhv_stats';
@@ -126,6 +132,12 @@ add_action( 'rest_api_init', function () {
 				}
 			}
 			hhv_stats_add( $counts );
+			if ( isset( $b['v'] ) && is_array( $b['v'] ) ) { // page visit + where it came from
+				hhv_page_stats_add( (string) ( $b['v'][0] ?? '' ), (string) ( $b['v'][1] ?? '' ), 'view' );
+			}
+			for ( $i = 0; $i < min( 5, absint( $b['s'] ?? 0 ) ); $i++ ) { // homepage strip clicks
+				hhv_page_stats_add( 'home', 'strip', 'strip_click' );
+			}
 			return $skip;
 		},
 	) );
@@ -149,7 +161,7 @@ add_action( 'add_meta_boxes_gd_place', function () {
 			echo '<p>Stats table not set up yet.</p>';
 			return;
 		}
-		$labels = array( 'card_view' => 'Card views', 'card_click' => 'Card clicks', 'page_view' => 'Listing page views', 'click_website' => 'Website clicks', 'click_instagram' => 'Instagram clicks', 'click_reservations' => 'Reservation clicks', 'click_phone' => 'Phone taps', 'click_directions' => 'Directions clicks', 'click_other' => 'Other link clicks', 'vote' => 'Top 7 votes', 'share' => 'Top 7 shares', 'download' => 'Top 7 image downloads', 'copy_link' => 'Top 7 link copies', 'follow' => 'Top 7 follow clicks', 'share_listing' => 'Listing page shares' );
+		$labels = array( 'card_view' => 'Card views', 'card_click' => 'Card clicks', 'page_view' => 'Listing page views', 'click_website' => 'Website clicks', 'click_instagram' => 'Instagram clicks', 'click_reservations' => 'Reservation clicks', 'click_phone' => 'Phone taps', 'click_directions' => 'Directions clicks', 'click_other' => 'Other link clicks', 'vote' => 'Top 7 votes', 'share' => 'Top 7 shares', 'download' => 'Top 7 image downloads', 'copy_link' => 'Top 7 link copies', 'follow' => 'Top 7 follow clicks', 'share_listing' => 'Listing page shares', 'share_tap' => 'Top 7 share taps' );
 		$w = hhv_stats_totals( $post->ID, 7 );
 		$m = hhv_stats_totals( $post->ID, 30 );
 		echo '<table class="widefat striped" style="border:0"><thead><tr><th></th><th>7 days</th><th>30 days</th></tr></thead><tbody>';
@@ -202,5 +214,55 @@ add_filter( 'render_block', function ( $html, $block ) { // Listing blocks print
 
 /** Tells track.js where to send (the script itself is enqueued with every theme script, assets/js/*). */
 add_action( 'wp_enqueue_scripts', function () {
-	wp_add_inline_script( 'hhv-track', 'window.hhvTrack = ' . wp_json_encode( array( 'url' => esc_url_raw( rest_url( 'hhv/v1/t' ) ) ) ) . ';', 'before' );
+	wp_add_inline_script( 'hhv-track', 'window.hhvTrack = ' . wp_json_encode( array( 'url' => esc_url_raw( rest_url( 'hhv/v1/t' ) ), 'page' => hhv_page_stats_key() ) ) . ';', 'before' );
 }, 20 );
+
+/* ---------- Page visits for the weekly 7-7-7 scorecard (0.2.58) ---------- */
+
+const HHV_PAGE_STATS_DB      = '1';
+const HHV_PAGE_STATS_PAGES   = array( 'trending', 'best', 'post', 'home' );
+const HHV_PAGE_STATS_SOURCES = array( 'google', 'instagram', 'newsletter', 'strip', 'other' );
+
+function hhv_page_stats_table() {
+	return $GLOBALS['wpdb']->prefix . 'hhv_page_stats';
+}
+
+function hhv_page_stats_install() {
+	if ( HHV_PAGE_STATS_DB === get_option( 'hhv_page_stats_db' ) ) {
+		return;
+	}
+	global $wpdb;
+	require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+	dbDelta( 'CREATE TABLE ' . hhv_page_stats_table() . " (
+		day date NOT NULL,
+		page varchar(16) NOT NULL,
+		source varchar(16) NOT NULL,
+		metric varchar(16) NOT NULL,
+		n int(10) unsigned NOT NULL DEFAULT 0,
+		PRIMARY KEY  (day,page,source,metric)
+	) {$wpdb->get_charset_collate()};" );
+	update_option( 'hhv_page_stats_db', HHV_PAGE_STATS_DB, false );
+}
+add_action( 'admin_init', 'hhv_page_stats_install' );
+
+function hhv_page_stats_add( $page, $source, $metric ) {
+	global $wpdb;
+	if ( ! in_array( $page, HHV_PAGE_STATS_PAGES, true ) || ! in_array( $source, HHV_PAGE_STATS_SOURCES, true ) || ! in_array( $metric, array( 'view', 'strip_click' ), true ) || HHV_PAGE_STATS_DB !== get_option( 'hhv_page_stats_db' ) ) {
+		return;
+	}
+	$wpdb->query( $wpdb->prepare( 'INSERT INTO ' . hhv_page_stats_table() . ' (day,page,source,metric,n) VALUES (%s,%s,%s,%s,1) ON DUPLICATE KEY UPDATE n = n + 1', wp_date( 'Y-m-d' ), $page, $source, $metric ) );
+}
+
+/** Which scorecard page this is (printed into the cached page for track.js), or ''. */
+function hhv_page_stats_key() {
+	if ( is_page( HHV_TREND_SLUG ) ) {
+		return 'trending';
+	}
+	if ( is_page( 'best-las-vegas-happy-hours' ) ) {
+		return 'best';
+	}
+	if ( is_singular( 'post' ) && has_tag( 'top-7-trending', get_queried_object_id() ) ) {
+		return 'post';
+	}
+	return '';
+}

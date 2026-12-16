@@ -13,6 +13,7 @@
 	var logoUrl = root.getAttribute( 'data-logo' );
 	var rows = Array.prototype.slice.call( root.querySelectorAll( '[data-hhv-vote]' ) );
 	var note = root.querySelector( '[data-hhv-vote-note]' );
+	var igvote = root.querySelector( '[data-hhv-igvote]' );
 	var box = root.querySelector( '[data-hhv-votebox]' );
 	var state = null;
 	var shareFile = null;
@@ -45,6 +46,9 @@
 
 	function render() {
 		var voted = !! state.pick;
+		if ( igvote ) {
+			igvote.hidden = ! state.open;
+		}
 		if ( ! state.open ) {
 			say( 'closed' === state.phase ? 'Voting is closed. The Best Happy Hour of the week is revealed in Wednesday\'s newsletter.' : '' );
 			rows.forEach( function ( r ) {
@@ -52,7 +56,7 @@
 			} );
 			return;
 		}
-		say( voted ? '' : 'Tap "My Fave" to vote for your favorite happy hour.' );
+		say( voted ? 'Votes on our site so far' : 'Tap "My Fave" to vote for your favorite happy hour.' ); // percentages = site votes only (Instagram comments are added on Tuesday)
 		rows.forEach( function ( r ) {
 			var b = r.querySelector( '.hhv-vote__btn' );
 			var id = parseInt( b.getAttribute( 'data-id' ), 10 );
@@ -173,6 +177,7 @@
 		} );
 		q( '[data-hhv-story]' ).addEventListener( 'click', function () {
 			var id = state && state.pick;
+			track( 'share_tap', id ); // the tap itself; "share" = the share sheet completed
 			if ( shareFile && navigator.canShare && navigator.canShare( { files: [ shareFile ] } ) ) {
 				navigator.share( { files: [ shareFile ] } ).then( function () {
 					track( 'share', id, { method: 'share_sheet' } );

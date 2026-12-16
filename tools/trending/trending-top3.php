@@ -3,7 +3,9 @@
  * Top 7 Trending, Tuesday: crown this week's ONE winner from the votes, "Best Las Vegas Happy Hour of the week, voted by
  * you" (model of Dec 15 2026 night; process: ~/hhv/TRENDING-HOW.md). Andrew chooses the other newsletter spots himself.
  * wp eval-file - [igvotes=/path/ig-votes.csv] [nocredit=ID,ID] [revealed=YYYY-MM-DD] [save] < trending-top3.php
- *   igvotes.csv: listing_id,votes (Instagram comment votes counted by hand until Meta is connected)
+ *   igvotes.csv: NUMBER,votes where NUMBER is the venue's number on the list (1 to 7, what people comment) or its
+ *                listing ID. Instagram comment votes = one per Instagram account (Andrew counts them, by hand or ManyChat,
+ *                Monday night or Tuesday). They are added to the site "My Fave" votes for each venue.
  *   nocredit=  : winners whose credit name the editor turned down (the next earliest opt in is used instead; skip several
  *                by repeating the ID: nocredit=4977,4977)
  * Votes = site votes (table wp_hhv_votes, this list) + Instagram votes. Ties: the higher trending score wins (the order
@@ -25,7 +27,13 @@ $list = $meta['updated'];
 $T    = hhv_votes_table();
 
 $ig = array();
-if ( ! empty( $A['igvotes'] ) ) foreach ( file( $A['igvotes'], FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES ) as $line ) { $c = str_getcsv( $line ); if ( is_numeric( $c[0] ) ) $ig[ (int) $c[0] ] = (int) ( $c[1] ?? 0 ); }
+$byrank = array_map( fn( $i ) => (int) $i['id'], array_values( $meta['items'] ) );
+if ( ! empty( $A['igvotes'] ) ) foreach ( file( $A['igvotes'], FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES ) as $line ) {
+	$c = str_getcsv( $line ); if ( ! is_numeric( $c[0] ) ) continue;
+	$k = (int) $c[0]; $id = ( $k >= 1 && $k <= count( $byrank ) ) ? $byrank[ $k - 1 ] : $k; // 1 to 7 = the venue's number
+	if ( ! in_array( $id, $byrank, true ) ) { echo "IGNORED Instagram line (not on this list): $line\n"; continue; }
+	$ig[ $id ] = ( $ig[ $id ] ?? 0 ) + (int) ( $c[1] ?? 0 );
+}
 $site = array();
 foreach ( $wpdb->get_results( $wpdb->prepare( "SELECT listing_id, COUNT(*) n FROM $T WHERE list = %s GROUP BY listing_id", $list ) ) as $r ) $site[ (int) $r->listing_id ] = (int) $r->n;
 $skip = array_count_values( array_filter( array_map( 'intval', explode( ',', (string) ( $A['nocredit'] ?? '' ) ) ) ) );
@@ -55,14 +63,15 @@ $out = array( 'list' => $list, 'week' => $meta['week'] ?? '', 'total_votes' => $
 	'trending_url' => get_permalink( $page ), 'instagram' => 'https://www.instagram.com/' . HHV_INSTAGRAM . '/', 'handle' => HHV_INSTAGRAM, 'winner' => $top[0] ?? null, 'top3' => $top, 'all' => $rows );
 echo 'TOP3 ' . wp_json_encode( $out ) . "\n";
 foreach ( $top as $w ) echo "  WINNER: {$w['name']}: {$w['votes']} votes ({$w['site']} site + {$w['instagram']} Instagram, {$w['pct']}%)" . ( $w['credit'] ? " | credit: {$w['credit']}" : '' ) . "\n";
-foreach ( $rows as $n => $r ) echo '  ' . ( $n + 1 ) . '. ' . hhv_venue_name( get_the_title( $r['id'] ) ) . ": {$r['votes']} votes (trending #{$r['trend_rank']})\n";
+foreach ( $rows as $n => $r ) echo '  ' . ( $n + 1 ) . '. ' . hhv_venue_name( get_the_title( $r['id'] ) ) . ": {$r['votes']} votes = {$r['site']} site + {$r['instagram']} Instagram (trending #{$r['trend_rank']})\n";
+if ( empty( $A['igvotes'] ) ) echo "NOTE: no Instagram comment counts given (igvotes=). Ask Andrew for them before saving.\n";
 if ( ! $total ) { echo "No votes yet: nothing to crown.\n"; return; }
 if ( empty( $A['save'] ) ) { echo "READ ONLY. Add save to switch the page to the results.\n"; return; }
 $closes   = (string) ( $meta['closes'] ?? '' ) ?: wp_date( 'Y-m-d', strtotime( 'next monday', strtotime( $list . ' 12:00' ) ) );
 $revealed = preg_match( '/^\d{4}-\d{2}-\d{2}$/', (string) ( $A['revealed'] ?? '' ) ) ? $A['revealed'] : wp_date( 'Y-m-d', strtotime( $closes . ' 12:00 +2 days' ) );
 $hist = json_decode( (string) get_post_meta( $page->ID, 'hhv_trending_top3', true ), true );
 $hist = array_values( array_filter( is_array( $hist ) ? $hist : array(), fn( $e ) => ( $e['list'] ?? '' ) !== $list ) );
-array_unshift( $hist, array( 'list' => $list, 'revealed' => $revealed, 'final_total' => $total, 'final' => (object) array_column( $rows, 'votes', 'id' ),
-	'top3' => array_map( fn( $w ) => array( 'id' => $w['id'], 'votes' => $w['votes'], 'pct' => $w['pct'], 'credit' => $w['credit'], 'deal' => $w['deal'] ), $top ) ) );
+array_unshift( $hist, array( 'list' => $list, 'revealed' => $revealed, 'final_total' => $total, 'final' => (object) array_column( $rows, 'votes', 'id' ), 'final_site' => (object) array_column( $rows, 'site', 'id' ), 'final_instagram' => (object) array_column( $rows, 'instagram', 'id' ),
+	'top3' => array_map( fn( $w ) => array( 'id' => $w['id'], 'votes' => $w['votes'], 'site' => $w['site'], 'instagram' => $w['instagram'], 'pct' => $w['pct'], 'credit' => $w['credit'], 'deal' => $w['deal'] ), $top ) ) );
 update_post_meta( $page->ID, 'hhv_trending_top3', wp_slash( wp_json_encode( $hist ) ) );
 echo "SAVED the winner of the $list list on page {$page->ID}, shown from $revealed. Purge Cloudflare (Purge Everything) that morning.\n";
