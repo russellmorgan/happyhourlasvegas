@@ -1,11 +1,11 @@
-<!-- HHV Wednesday block for BigMailer (paste into an HTML block): "Last week's Top 3" + this week's 7 is live.
-     Filled by newsletter_top3.py from the Tuesday trending-top3.php output.
-     Placeholders: {{TRENDING_URL}} {{INSTAGRAM_URL}} {{HANDLE}}; one WINNER block per winner with {{RANK}} {{PHOTO}}
-     {{NAME}} {{AREA}} {{DEAL}} {{URL}}; the CREDIT part is removed when nobody opted in. Email safe: tables + inline styles. -->
+<!-- HHV Wednesday block for BigMailer (paste into an HTML block): last week's ONE winner, "Best Happy Hour, voted by you",
+     then the button to this week's 7-7-7. Filled by newsletter_top3.py from the Tuesday trending-top3.php output.
+     Placeholders: {{TRENDING_URL}}; the WINNER block with {{PHOTO}} {{NAME}} {{AREA}} {{DEAL}} {{URL}}; the CREDIT part
+     is removed when nobody opted in. Email safe: tables + inline styles. -->
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;margin:0 auto;background:#f6efd9;border:2px solid #c9a034;border-radius:10px;border-collapse:separate;">
   <tr>
     <td style="padding:26px 22px 8px 22px;text-align:center;">
-      <h2 style="margin:0;font-family:'Bebas Neue',Impact,'Arial Narrow',Arial,sans-serif;font-weight:normal;font-size:40px;line-height:1;letter-spacing:1px;text-transform:uppercase;color:#1c363b;">Last week's Top 3</h2>
+      <h2 style="margin:0;font-family:'Bebas Neue',Impact,'Arial Narrow',Arial,sans-serif;font-weight:normal;font-size:40px;line-height:1;letter-spacing:1px;text-transform:uppercase;color:#1c363b;">Best Happy Hour, voted by you</h2>
     </td>
   </tr>
 <!--WINNER-->
@@ -13,18 +13,19 @@
     <td style="padding:14px 22px 0 22px;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#ffffff;border:2px solid #c9a034;border-radius:8px;border-collapse:separate;">
         <tr>
-          <td width="170" valign="top" style="padding:12px 0 12px 12px;">
-            <a href="{{URL}}" style="text-decoration:none;"><img src="{{PHOTO}}" width="158" alt="{{NAME}}" style="display:block;width:158px;max-width:100%;height:auto;border:0;border-radius:6px;"></a>
+          <td style="padding:12px 12px 0 12px;">
+            <a href="{{URL}}" style="text-decoration:none;"><img src="{{PHOTO}}" width="528" alt="{{NAME}}" style="display:block;width:100%;max-width:528px;height:auto;border:0;border-radius:6px;"></a>
           </td>
-          <td valign="top" style="padding:12px 14px 12px 14px;font-family:Arial,Helvetica,sans-serif;">
-            <span style="display:inline-block;padding:3px 8px 2px 8px;background:#132529;border:1.5px solid #c9a034;border-radius:4px;font-family:'Bebas Neue',Impact,'Arial Narrow',Arial,sans-serif;font-size:16px;line-height:1.1;color:#efe3c4;">No. {{RANK}}</span>
-            <p style="margin:6px 0 0 0;font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:14px;color:#a27e1f;">{{AREA}}</p>
-            <h3 style="margin:2px 0 0 0;font-family:'Bebas Neue',Impact,'Arial Narrow',Arial,sans-serif;font-weight:normal;font-size:26px;line-height:1.05;text-transform:uppercase;"><a href="{{URL}}" style="color:#1c363b;text-decoration:none;">{{NAME}}</a></h3>
-            <p style="margin:6px 0 0 0;font-size:15px;line-height:1.4;color:#1c363b;">{{DEAL}}</p>
+        </tr>
+        <tr>
+          <td style="padding:12px 16px 16px 16px;font-family:Arial,Helvetica,sans-serif;text-align:center;">
+            <p style="margin:0;font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:15px;color:#a27e1f;">{{AREA}}</p>
+            <h3 style="margin:2px 0 0 0;font-family:'Bebas Neue',Impact,'Arial Narrow',Arial,sans-serif;font-weight:normal;font-size:34px;line-height:1.05;text-transform:uppercase;"><a href="{{URL}}" style="color:#1c363b;text-decoration:none;">{{NAME}}</a></h3>
+            <p style="margin:8px 0 0 0;font-size:16px;line-height:1.4;color:#1c363b;">{{DEAL}}</p>
 <!--CREDIT-->
-            <p style="margin:6px 0 0 0;font-size:13px;color:#585b38;">Voted in by {{CREDIT}}</p>
+            <p style="margin:6px 0 0 0;font-size:14px;color:#585b38;">Voted in by {{CREDIT}}</p>
 <!--/CREDIT-->
-            <p style="margin:8px 0 0 0;font-size:14px;"><a href="{{URL}}" style="color:#a27e1f;font-weight:bold;text-decoration:underline;">See the happy hour</a></p>
+            <p style="margin:10px 0 0 0;font-size:15px;"><a href="{{URL}}" style="color:#a27e1f;font-weight:bold;text-decoration:underline;">See the happy hour</a></p>
           </td>
         </tr>
       </table>
@@ -33,9 +34,7 @@
 <!--/WINNER-->
   <tr>
     <td style="padding:22px 22px 24px 22px;text-align:center;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#1c363b;">
-      <p style="margin:0;font-family:'Bebas Neue',Impact,'Arial Narrow',Arial,sans-serif;font-size:26px;line-height:1.1;text-transform:uppercase;color:#1c363b;">This week's Top 7 is live. Vote for your favorite</p>
-      <p style="margin:14px 0 0 0;"><a href="{{TRENDING_URL}}" style="display:inline-block;padding:12px 22px;background:#1c363b;border:2px solid #c9a034;border-radius:4px;color:#efe3c4;font-weight:bold;font-size:15px;letter-spacing:1px;text-transform:uppercase;text-decoration:none;">See all 7 and vote</a></p>
-      <p style="margin:14px 0 0 0;font-size:14px;"><a href="{{INSTAGRAM_URL}}" style="color:#a27e1f;font-weight:bold;text-decoration:underline;">Follow @{{HANDLE}}</a></p>
+      <p style="margin:0;"><a href="{{TRENDING_URL}}" style="display:inline-block;padding:12px 22px;background:#1c363b;border:2px solid #c9a034;border-radius:4px;color:#efe3c4;font-weight:bold;font-size:15px;letter-spacing:1px;text-transform:uppercase;text-decoration:none;">Vote for this week's 7-7-7</a></p>
     </td>
   </tr>
 </table>

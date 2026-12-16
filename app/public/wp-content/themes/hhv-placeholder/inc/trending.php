@@ -12,15 +12,18 @@
  * REST: GET/POST /wp-json/hhv/v1/vote, POST /wp-json/hhv/v1/vote/credit. Responses are never cached (no-store headers
  * for browsers and Cloudflare).
  *
- * The week (model of Dec 15 2026 evening, ~/hhv/TRENDING-HOW.md), Las Vegas time:
+ * The week (model of Dec 15 2026, ~/hhv/TRENDING-HOW.md), Las Vegas time. ONE winner a week (since 0.2.55): the listing
+ * with the most votes is "Best Las Vegas Happy Hour of the week, voted by you" (Andrew picks the other newsletter spots).
  *   Tuesday evening   the new 7 is saved (trending-rank.php save=): voting opens right away and runs to the Monday after,
  *                     11:59 pm (meta "closes", default = first Monday after "updated").
- *   closed            after that Monday until the next 7 is saved: "Voting is closed. The Top 3 are revealed in
- *                     Wednesday's newsletter."
- *   winners           trending-top3.php saves the list's Top 3 (page meta hhv_trending_top3, a history list of
- *                     {list, revealed, final_total, top3:[{id, votes, pct, credit, deal}]}). Shown from the "revealed"
- *                     Wednesday until a newer 7 is saved after it (next Tuesday evening): "Last week's Top 3" at the top
- *                     of the Trending page, "Top 3 this week" badges on cards and listing pages, "Voted in by [name]".
+ *   closed            after that Monday until the next 7 is saved: "Voting is closed. The Best Happy Hour of the week is
+ *                     revealed in Wednesday's newsletter."
+ *   winner            trending-top3.php saves the list's winner (page meta hhv_trending_top3, a history list kept forever
+ *                     for the Best page: {list, revealed, final_total, final, top3:[{id, votes, pct, credit, deal}]};
+ *                     the key keeps its old name, only top3[0] counts). Shown from the "revealed" Wednesday until a newer
+ *                     7 is saved after it (next Tuesday evening): "Last week's Best Happy Hour" at the top of the
+ *                     Trending page, "Best Happy Hour this week" badges on its cards and listing page, "Voted in by [name]".
+ *   Best page         /best-las-vegas-happy-hours/ (blocks/trending-best): every revealed winner, newest first.
  * Option hhv_vote_test_state = open | closed | results forces the vote phase (results = open + the latest winners shown
  * whatever the dates). Staging tests only, never on live.
  */
@@ -92,55 +95,93 @@ function hhv_trending_phase() {
 	return $phase = $d['items'] && $d['updated'] <= $today && $today <= $d['closes'] ? 'open' : 'closed';
 }
 
-/** The Top 3 on show (last week's winners), or null: from its reveal day until a newer 7 is saved after it. */
-function hhv_trending_winners() {
+/** Every revealed winner, newest first: [{list, revealed, week, id, votes, pct, credit, deal}] (the Best page). */
+function hhv_trending_winner_history() {
+	static $h = null;
+	if ( null !== $h ) {
+		return $h;
+	}
+	$h    = array();
+	$page = hhv_trending_page();
+	$all  = $page ? json_decode( (string) get_post_meta( $page->ID, 'hhv_trending_top3', true ), true ) : null;
+	if ( ! is_array( $all ) ) {
+		return $h;
+	}
+	$force = 'results' === get_option( 'hhv_vote_test_state' );
+	$today = wp_date( 'Y-m-d' );
+	foreach ( $all as $e ) {
+		$w   = $e['top3'][0] ?? null;
+		$rev = (string) ( $e['revealed'] ?? '' );
+		if ( ! $w || empty( $w['id'] ) || ! ( $force || ( $rev && $rev <= $today ) ) ) {
+			continue;
+		}
+		if ( 'publish' !== get_post_status( $w['id'] ) || hhv_is_paused( $w['id'] ) ) {
+			continue;
+		}
+		$h[] = array( 'list' => (string) ( $e['list'] ?? '' ), 'revealed' => $rev, 'id' => (int) $w['id'], 'votes' => (int) ( $w['votes'] ?? 0 ), 'pct' => (int) ( $w['pct'] ?? 0 ), 'credit' => trim( (string) ( $w['credit'] ?? '' ) ), 'deal' => (string) ( $w['deal'] ?? '' ) );
+	}
+	usort( $h, fn( $a, $b ) => strcmp( $b['revealed'], $a['revealed'] ) ?: strcmp( $b['list'], $a['list'] ) );
+	return $h;
+}
+
+/** Last week's winner on show, or null: from its reveal day until a newer 7 is saved after it. */
+function hhv_trending_winner() {
 	static $w = false;
 	if ( false !== $w ) {
 		return $w;
 	}
 	$w    = null;
-	$page = hhv_trending_page();
-	$all  = $page ? json_decode( (string) get_post_meta( $page->ID, 'hhv_trending_top3', true ), true ) : null;
-	if ( ! is_array( $all ) || ! $all ) {
-		return $w;
-	}
-	$force = 'results' === get_option( 'hhv_vote_test_state' );
-	$today = wp_date( 'Y-m-d' );
-	$list  = hhv_trending_data()['updated'];
-	usort( $all, fn( $a, $b ) => strcmp( (string) ( $b['revealed'] ?? '' ), (string) ( $a['revealed'] ?? '' ) ) );
-	foreach ( $all as $e ) {
-		$rev = (string) ( $e['revealed'] ?? '' );
-		if ( $force || ( $rev && $rev <= $today && $list <= $rev ) ) {
-			$ok = fn( $i ) => ! empty( $i['id'] ) && 'publish' === get_post_status( $i['id'] ) && ! hhv_is_paused( $i['id'] );
-			$e['top3'] = array_values( array_filter( (array) ( $e['top3'] ?? array() ), $ok ) );
-			$w = $e['top3'] ? $e : null;
-			break;
-		}
+	$hist = hhv_trending_winner_history();
+	$list = hhv_trending_data()['updated'];
+	if ( $hist && ( 'results' === get_option( 'hhv_vote_test_state' ) || $list <= $hist[0]['revealed'] ) ) {
+		$w = $hist[0];
 	}
 	return $w;
 }
 
-/** Is the listing one of the Top 3 on show? */
-function hhv_trending_is_top3( $id ) {
-	$w = hhv_trending_winners();
-	return $w && in_array( (int) $id, array_map( fn( $i ) => (int) $i['id'], $w['top3'] ), true );
+/** Is the listing last week's winner on show? */
+function hhv_trending_is_winner( $id ) {
+	$w = hhv_trending_winner();
+	return $w && (int) $w['id'] === (int) $id;
+}
+
+/** "Voted in by NAME" when the winner's voter opted in, else ''. */
+function hhv_trending_voted_in( $w ) {
+	return $w && '' !== $w['credit'] ? 'Voted in by ' . $w['credit'] : '';
+}
+
+/** The Best page, when it is published (the How it works link appears then). */
+function hhv_trending_best_url() {
+	$p = get_page_by_path( 'best-las-vegas-happy-hours' );
+	return $p && 'publish' === $p->post_status ? get_permalink( $p ) : '';
 }
 
 /**
- * "Trending #3 this week" badge, or "Top 3 this week" for one of the winners on show (dark, gold outline: solid gold
- * means paid). $top3_only: only the Top 3 badge (cards on the Trending page, which already show the rank number).
+ * "Trending #3 this week" badge, or "Best Happy Hour this week" for last week's winner on show (dark, gold outline:
+ * solid gold means paid). $winner_only: only the winner badge (cards on the Trending page, which show the rank number).
  */
-function hhv_trending_badge( $id, $tag = 'span', $top3_only = false ) {
-	$n    = hhv_trending_rank( $id );
-	$top3 = hhv_trending_is_top3( $id );
-	if ( ( ! $n && ! $top3 ) || ( $top3_only && ! $top3 ) ) {
+function hhv_trending_badge( $id, $tag = 'span', $winner_only = false ) {
+	$n   = hhv_trending_rank( $id );
+	$win = hhv_trending_is_winner( $id );
+	if ( ( ! $n && ! $win ) || ( $winner_only && ! $win ) ) {
 		return '';
 	}
-	$text = $top3 ? 'Top 3 this week' : 'Trending #' . $n . ' this week';
+	$text = $win ? 'Best Happy Hour this week' : 'Trending #' . $n . ' this week';
 	return 'a' === $tag
-		? '<a class="hhv-trendtag" href="' . esc_url( hhv_trending_url() ) . '">' . esc_html( $text ) . '</a>'
-		: '<span class="hhv-trendtag">' . esc_html( $text ) . '</span>';
+		? '<a class="hhv-trendtag' . ( $win ? ' hhv-trendtag--best' : '' ) . '" href="' . esc_url( hhv_trending_url() . ( $win ? '#best' : '' ) ) . '">' . esc_html( $text ) . '</a>'
+		: '<span class="hhv-trendtag' . ( $win ? ' hhv-trendtag--best' : '' ) . '">' . esc_html( $text ) . '</span>';
 }
+
+/* ---------- Weekly post: Show On "Everywhere" (Top Shelf sections), like the other Top Shelf posts ---------- */
+
+add_action( 'set_object_terms', function ( $id, $terms, $tt_ids, $taxonomy ) {
+	if ( 'post_tag' !== $taxonomy || 'post' !== get_post_type( $id ) || ! has_tag( 'top-7-trending', $id ) || ! taxonomy_exists( HHV_SHOW_ON ) ) {
+		return;
+	}
+	if ( ! has_term( 'everywhere', HHV_SHOW_ON, $id ) && term_exists( 'everywhere', HHV_SHOW_ON ) ) {
+		wp_set_object_terms( $id, 'everywhere', HHV_SHOW_ON, true );
+	}
+}, 10, 4 );
 
 /* ---------- Votes ---------- */
 
@@ -191,7 +232,7 @@ function hhv_vote_hash( $value ) {
 	return hash( 'sha256', $value . wp_salt( 'auth' ) );
 }
 
-/** Counts per listing for a list + the visitor's own pick. */
+/** Counts per listing for a list + the visitor's own vote. */
 function hhv_vote_state( $list ) {
 	global $wpdb;
 	$t      = hhv_votes_table();
@@ -233,10 +274,10 @@ add_action( 'rest_api_init', function () {
 				$listing = absint( $req->get_param( 'listing' ) );
 				$ids     = array_map( fn( $i ) => (int) $i['id'], hhv_trending_data()['items'] );
 				if ( ! $list || ! in_array( $listing, $ids, true ) || (string) $req->get_param( 'list' ) !== $list ) {
-					return hhv_vote_response( array( 'code' => 'stale', 'message' => 'This list has changed. Reload the page to see the new Top 7.' ) + hhv_vote_state( $list ), 409 );
+					return hhv_vote_response( array( 'code' => 'stale', 'message' => 'This list has changed. Reload the page to see the new 7-7-7.' ) + hhv_vote_state( $list ), 409 );
 				}
 				if ( ! hhv_vote_open() ) {
-					return hhv_vote_response( array( 'code' => 'closed', 'message' => 'Voting is closed. The Top 3 are revealed in Wednesday\'s newsletter.' ) + hhv_vote_state( $list ), 403 );
+					return hhv_vote_response( array( 'code' => 'closed', 'message' => 'Voting is closed. The Best Happy Hour of the week is revealed in Wednesday\'s newsletter.' ) + hhv_vote_state( $list ), 403 );
 				}
 				if ( '' !== trim( (string) $req->get_param( 'website' ) ) || $is_bot( $req ) ) {
 					return hhv_vote_response( hhv_vote_state( $list ) ); // Bots: looks fine, nothing saved.
@@ -301,4 +342,9 @@ add_action( 'save_post_page', function ( $id ) {
 /** A clean Instagram post / reel address, or ''. */
 function hhv_trending_ig_url( $url ) {
 	return preg_match( '#^https?://(www\.)?instagram\.com/(p|reel)/([A-Za-z0-9_-]+)#', trim( (string) $url ), $m ) ? 'https://www.instagram.com/' . $m[2] . '/' . $m[3] . '/' : '';
+}
+
+/** Small martini glass in HHV's line style (the vote button; the heart belongs to Save). */
+function hhv_martini_icon( $class = 'hhv-vote__icon' ) {
+	return '<svg class="' . esc_attr( $class ) . '" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 4h17L12 13.5z"/><path d="M12 13.5V20"/><path d="M7.5 20h9"/><circle cx="14.6" cy="7.4" r="1.4"/><path d="M15.6 6.4 18.4 2.6"/></svg>';
 }

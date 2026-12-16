@@ -255,7 +255,7 @@ function hhv_img( $src, $alt = '', $label = '', $attrs = '' ) {
  * $args: size ('' | 'lg'), take (bool), deal (bool), place (eyebrow override), label (small tag on the photo, e.g. "Featured"),
  * deal_text (hand written deal line, replaces the automatic one), note (small line under the deal, escaped HTML),
  * rank (Top 7 rank badge on the photo, homepage strip), trend (false: no "Trending #N this week" tag, e.g. on the Top 7 page;
- * 'top3': only the "Top 3 this week" tag).
+ * 'winner': only the "Best Happy Hour this week" tag).
  */
 function hhv_venue_card( $post, $args = array() ) {
 	$v = hhv_venue( $post );
@@ -271,7 +271,7 @@ function hhv_venue_card( $post, $args = array() ) {
 		$args['label'] ? ' hhv-card--tagged' : '',
 		esc_url( $v['url'] ),
 		(int) $v['id'],
-		hhv_card_badges( hhv_img( $v['image'], '', $args['label'] ), $args['rank'] ? '<span class="hhv-trend__rank" aria-label="' . esc_attr( 'Number ' . (int) $args['rank'] ) . '">' . (int) $args['rank'] . '</span>' : ( $args['trend'] ? hhv_trending_badge( $v['id'], 'span', 'top3' === $args['trend'] ) : '' ) ),
+		hhv_card_badges( hhv_img( $v['image'], '', $args['label'] ), $args['rank'] ? '<span class="hhv-trend__rank" aria-label="' . esc_attr( 'Number ' . (int) $args['rank'] ) . '">' . (int) $args['rank'] . '</span>' : ( $args['trend'] ? hhv_trending_badge( $v['id'], 'span', 'winner' === $args['trend'] ) : '' ) ),
 		$place ? '<span class="hhv-eyebrow">' . esc_html( $place ) . '</span>' : '',
 		esc_html( $v['name'] ),
 		$args['take'] && $v['take'] ? '<p class="hhv-card__take">' . esc_html( wp_trim_words( $v['take'], 22 ) ) . '</p>' : '',

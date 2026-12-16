@@ -1,9 +1,9 @@
 """Fill the BigMailer Wednesday blocks.
 Usage: python3 newsletter_top3.py top3-YYYY-MM-DD.txt [out.html]
-  "Last week's Top 3" + "This week's Top 7 is live". top3-YYYY-MM-DD.txt = output of trending-top3.php (line "TOP3 ").
-  Writes newsletter-top3-<list>.html next to this script.
+  "Best Happy Hour, voted by you" (last week's ONE winner) + "Vote for this week's 7-7-7" button.
+  top3-YYYY-MM-DD.txt = output of trending-top3.php (line "TOP3 "). Writes newsletter-top3-<list>.html next to this script.
 Usage: python3 newsletter_top3.py intro rank-YYYY-MM-DD.txt deals-YYYY-MM-DD.csv [out.html]
-  First edition (no winners yet): "Introducing the Top 7" with #1 to #3 teasers. rank file = trending-rank.php output
+  First edition (no winner yet): "Introducing the 7-7-7" + how the vote works, with #1 to #3 teasers. rank file = trending-rank.php output
   (line "RESULT "), deals = listing_id,deal (the hand written deal lines). Writes newsletter-intro-<date>.html.
 Paste the result into a BigMailer HTML block."""
 import html, json, os, re, sys
@@ -35,13 +35,13 @@ def utm(url):
 e = lambda s: html.escape(str(s), quote=True)
 block = re.search(r'<!--WINNER-->\n(.*?)<!--/WINNER-->\n', tpl, re.S)
 rows = []
-for w in data['top3']:
+for w in data['top3'][:1 if tplname == 'newsletter-top3-template.html' else 3]:
     r = block.group(1)
     if w.get('credit'):
         r = r.replace('<!--CREDIT-->\n', '').replace('<!--/CREDIT-->\n', '').replace('{{CREDIT}}', e(w['credit']))
     else:
         r = re.sub(r'<!--CREDIT-->\n.*?<!--/CREDIT-->\n', '', r, flags=re.S)
-    for k, v in {'RANK': w['rank'], 'PHOTO': w['photo'], 'NAME': w['name'], 'AREA': w['area'], 'DEAL': w['deal'], 'URL': utm(w['url'])}.items():
+    for k, v in {'RANK': w.get('rank', 1), 'PHOTO': w['photo'], 'NAME': w['name'], 'AREA': w['area'], 'DEAL': w['deal'], 'URL': utm(w['url'])}.items():
         r = r.replace('{{%s}}' % k, e(v))
     rows.append(r)
 out = tpl[:block.start()] + ''.join(rows) + tpl[block.end():]

@@ -44,16 +44,16 @@
 .hhv-btn--outline:hover { background: var(--hhv-teal); }
 .hhv-trend [hidden] { display: none !important; } /* our display rules must never beat the hidden attribute */
 
-/* "My pick" row under each card */
+/* "My Fave" vote row under each card */
 .hhv-trend__votenote { margin: 10px 0 0; font-family: var(--font-label); font-size: 15px; letter-spacing: .04em; color: var(--hhv-gold); }
 .hhv-votebox__hp { position: absolute !important; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .hhv-vote { margin-top: 10px; }
 .hhv-vote__btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 18px; border: 0; border-radius: var(--radius-sm); background: rgba(13, 13, 13, .55); box-shadow: inset 0 0 0 2px var(--hhv-gold); color: var(--hhv-cream); font-family: var(--font-label); font-weight: 600; font-size: 15px; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
-.hhv-vote__btn::before { content: "☆"; color: var(--hhv-gold); font-size: 18px; letter-spacing: 0; }
+.hhv-vote__icon { flex: none; width: 20px; height: 20px; color: var(--hhv-gold); }
 .hhv-vote__btn:hover { background: var(--hhv-teal); }
 .hhv-vote__btn:disabled { opacity: .6; cursor: wait; }
 .hhv-vote.is-pick .hhv-vote__btn { color: var(--hhv-gold); }
-.hhv-vote.is-pick .hhv-vote__btn::before { content: "★"; }
+.hhv-vote.is-pick .hhv-vote__icon path:first-child { fill: rgba(201, 160, 52, .35); }
 .hhv-vote__result { margin: 6px 0 4px; font-size: 14px; color: var(--hhv-cream); }
 .hhv-vote__result:empty { display: none; }
 .hhv-vote.is-pick .hhv-vote__result { color: var(--hhv-gold); font-weight: 600; }
@@ -96,18 +96,11 @@
 .hhv-trend__igpost { display: flex; justify-content: center; margin-bottom: 16px; }
 .hhv-trend__igpost .instagram-media { margin: 0 auto !important; }
 
-/* Almost trending */
-.hhv-trend__almost { border-top: 1px solid var(--rule-gold); }
-
 /* How it works */
 .hhv-trend__how { border-top: 1px solid var(--rule-gold); }
 .hhv-trend__how .hhv-wrap > * { max-width: 68ch; }
 .hhv-trend__how p { margin: 10px 0 0; }
-.hhv-trend__signals { margin: 6px 0 4px; padding-left: 1.4em; columns: 2; column-gap: 32px; }
-.hhv-trend__signals li { margin: 3px 0; break-inside: avoid; }
-.hhv-trend__signals li::marker { color: var(--hhv-gold); font-family: var(--font-label); font-weight: 600; }
 .hhv-trend__how a { color: var(--hhv-gold); }
-@media (max-width: 700px) { .hhv-trend__signals { columns: 1; } }
 
 /* "Trending #3 this week": cards (on the photo) + listing pages. Dark, gold outline: solid gold means paid. */
 .hhv-trendtag { display: inline-block; padding: 4px 9px 3px; border-radius: var(--radius-sm); background: rgba(13, 13, 13, .82); box-shadow: inset 0 0 0 1.5px var(--hhv-gold); color: var(--hhv-cream); font-family: var(--font-label); font-weight: 600; font-size: 13px; line-height: 1.2; letter-spacing: .06em; text-transform: uppercase; text-decoration: none; }
@@ -128,14 +121,30 @@ a.hhv-trendtag:hover { background: var(--hhv-teal); }
 	.hhv-img .hhv-trendtag { top: 6px; left: 6px; font-size: 11px; padding: 3px 6px 2px; }
 }
 
-/* ---------- 0.2.53: weekly Top 3 (results phase), strip subhead, box lead line ---------- */
+/* ---------- 0.2.53: weekly winner (0.2.55: one Best Happy Hour), strip subhead, box lead line ---------- */
 .hhv-votebox__lead { margin: 0 0 10px; font-size: 15px; }
 .hhv-trend__winners { border-bottom: 1px solid var(--rule-gold); }
-.hhv-trend__winnercards { margin-top: 22px; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 20px; }
+.hhv-cards.hhv-trend__winnercards { margin-top: 22px; grid-template-columns: minmax(0, 560px); gap: 24px 20px; } /* one winner a week */
 .hhv-trend__winnercards .hhv-card__note { text-transform: none; letter-spacing: .02em; font-size: 15px; }
 .hhv-vote.is-final .hhv-vote__result { margin-top: 10px; }
 .hhv-trend-strip__sub { margin: 4px 0 0; font-size: 16px; color: var(--text-on-dark-muted); }
-@media (max-width: 700px) { .hhv-trend__winnercards { grid-template-columns: 1fr; } }
+@media (max-width: 700px) { .hhv-cards.hhv-trend__winnercards { grid-template-columns: 1fr; } }
+.hhv-trendtag--best { color: var(--hhv-gold); }
 .hhv-trend__first .hhv-img .hhv-trendtag, .hhv-trend__item .hhv-img .hhv-trendtag { left: auto; right: 8px; } /* rank number sits top left */
 .hhv-trend-strip__wins { margin: -4px 0 18px; color: var(--hhv-cream, #f6efd9); font-size: 15px; }
 .hhv-trend-strip__wins a { color: var(--hhv-gold, #c9a034); margin-left: 4px; }
+
+/* Best Las Vegas Happy Hours page (blocks/trending-best, 0.2.55): weekly winners, newest first. */
+.hhv-best__cta { margin-top: 18px; }
+.hhv-best__cta--end { margin-top: 36px; }
+.hhv-best__empty { font-size: 18px; }
+.hhv-best__item { padding: 28px 0; border-top: 1px solid var(--rule-gold); }
+.hhv-best__item:first-of-type { border-top: 0; padding-top: 0; }
+.hhv-best__head { margin: 0 0 16px; font-family: var(--font-label); font-weight: 600; font-size: 22px; line-height: 1.3; }
+.hhv-best__head a { color: inherit; }
+.hhv-best__week { display: block; color: var(--hhv-gold-deep, var(--hhv-gold)); font-size: 15px; letter-spacing: .08em; text-transform: uppercase; }
+.hhv-best__item--latest .hhv-best__head { font-size: 30px; }
+.hhv-cards.hhv-best__card { grid-template-columns: minmax(0, 560px); }
+.hhv-best__card .hhv-card__note { text-transform: none; letter-spacing: .02em; font-size: 15px; }
+.hhv-best__link { margin: 12px 0 0; }
+@media (max-width: 700px) { .hhv-cards.hhv-best__card { grid-template-columns: 1fr; } .hhv-best__item--latest .hhv-best__head { font-size: 24px; } }

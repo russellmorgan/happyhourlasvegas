@@ -5,8 +5,11 @@
  * The 7 signals (Andrew, Dec 15, step 4 model): 1 page views, 2 card clicks around the site (card views fold in at a low
  * weight), 3 Google searches (Search Console clicks), 4 website clicks, 5 Instagram clicks, 6 reservation, phone and
  * directions clicks, 7 shares (listing page Share button "share_listing" + Trending page "Share to your Story" "share",
- * "download", "copy_link"). Votes are NOT a ranking signal: they pick the Top 3 from the 7 (trending-top3.php, Tuesday).
- * exclude= : last week's 7 + anything in the Top 3 in the last 3 weeks (winners.csv), plus the newsletter's picks.
+ * "download", "copy_link"). Votes are NOT a ranking signal: they crown the week's ONE winner, Best Las Vegas Happy Hour of
+ * the week (trending-top3.php, Tuesday).
+ * exclude= : last week's 7 + the winners of the last 3 weeks (winners.csv), plus the listings Andrew chose for the newsletter.
+ * Card note (saved with save=): "Trending: 3X more views" = page views a day this week / last week (whole number from 2X,
+ * one decimal below). No views last week or not up on views: "Trending: 2X more interest" from the combined score.
  * deals.csv: listing_id,deal (the hand written deal line in house style; the same line goes on the page, the post and the
  * social CSV). Picks without one get the automatic line and the flag "needs a hand written deal line".
  * Read only unless save=PAGE_ID: then the result goes into that page's meta hhv_trending (the Trending page reads it).
@@ -123,10 +126,13 @@ echo 'RESULT ' . wp_json_encode( $res ) . "\n";
 
 if ( ! empty( $A['save'] ) ) {
 	$page = (int) $A['save'];
-	$growth_note = function ( $x ) { $gr = $x['growth']; return $gr >= 1.95 ? 'Rising: about ' . round( $gr ) . 'x the interest of last week' : 'Rising: up ' . round( ( $gr - 1 ) * 100 ) . '% on last week'; };
+	$mult = fn( $m ) => ( $m >= 1.95 ? (string) round( $m ) : rtrim( rtrim( number_format( $m, 1 ), '0' ), '.' ) ) . 'X';
+	$growth_note = function ( $x ) use ( $dc, $dl, $mult ) {
+		$a = ( $x['raw_this']['page_view'] ?? 0 ) / $dc; $b = ( $x['raw_last']['page_view'] ?? 0 ) / $dl;
+		return $b > 0 && $a / $b >= 1.15 ? 'Trending: ' . $mult( $a / $b ) . ' more views' : 'Trending: ' . $mult( $x['growth'] ) . ' more interest';
+	};
 	$meta = array( 'updated' => wp_date( 'Y-m-d' ), 'week' => "$t0:$t1", 'practice' => ! empty( $A['practice'] ),
 		'items' => array_map( fn( $x ) => array( 'id' => $x['id'], 'note' => $growth_note( $x ), 'deal' => $x['deal_line'] ), $pick ),
-		'almost' => array_map( fn( $x ) => array( 'id' => $x['id'], 'deal' => $deals[ $x['id'] ] ?? '' ), array_slice( $back, 0, 3 ) ), // #8 to #10
 		'new' => array_column( $new, 'id' ) );
 	update_post_meta( $page, 'hhv_trending', wp_slash( wp_json_encode( $meta ) ) );
 	echo "SAVED page $page meta hhv_trending: " . count( $meta['items'] ) . " items\n";

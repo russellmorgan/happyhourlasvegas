@@ -1,26 +1,22 @@
 <?php
 /**
  * Top 7 Trending page (templates/page-trending-happy-hours-las-vegas.html). Data: hhv_trending_data() (inc/trending.php),
- * from the weekly ranking script (~/hhv/TRENDING-HOW.md). Order: hero, Last week's Top 3 (from the Wednesday reveal), the 7
- * (No. 1 wide feature card, 2 to 7 grid, a "My pick" vote button on each), this
- * week's Instagram post (page setting), Almost trending #8 to #10, How it works, newsletter, Past weeks.
+ * from the weekly ranking script (~/hhv/TRENDING-HOW.md). Order: hero, Last week's Best Happy Hour (from the Wednesday
+ * reveal), the 7 (No. 1 wide feature card, 2 to 7 grid, a "My Fave" vote button on each), this week's Instagram post
+ * (page setting), How it works, newsletter, Past weeks, Top Shelf (latest posts).
  * Voting + share image: assets/js/trending.js (the page HTML is cached; the vote state loads by fetch).
  */
 $page   = get_post( $block->context['postId'] ?? get_queried_object_id() );
 $data   = hhv_trending_data();
 $items  = $data['items'];
-$almost = $data['almost'];
 $date   = $data['updated'] ? wp_date( 'F j, Y', strtotime( $data['updated'] . ' 12:00' ) ) : '';
-$week   = explode( ':', $data['week'] );
-$range  = 2 === count( $week ) ? wp_date( 'M j', strtotime( $week[0] . ' 12:00' ) ) . ' to ' . wp_date( 'M j', strtotime( $week[1] . ' 12:00' ) ) : '';
 $past   = get_posts( array( 'post_type' => 'post', 'post_status' => 'publish', 'tag' => 'top-7-trending', 'numberposts' => 12 ) );
 $handle = HHV_INSTAGRAM;
 $ig     = 'https://www.instagram.com/' . $handle . '/';
 $post   = $page ? hhv_trending_ig_url( get_post_meta( $page->ID, 'hhv_trending_ig', true ) ) : '';
 $phase  = hhv_trending_phase();
-$wins   = hhv_trending_winners();
-$top3   = $wins ? $wins['top3'] : array();
-$voted  = fn( $credit ) => '' !== trim( (string) $credit ) ? 'Voted in by ' . trim( (string) $credit ) : '';
+$win    = hhv_trending_winner();
+$best   = hhv_trending_best_url();
 
 // Card + its vote row. Data for the share image rides on the button.
 $card = function ( $i, $n, $size ) {
@@ -29,9 +25,9 @@ $card = function ( $i, $n, $size ) {
 	$note = empty( $i['note'] ) ? '' : '<span aria-hidden="true">&#9650;</span> ' . esc_html( $i['note'] );
 	$img  = $v['image'] ? set_url_scheme( $v['image'], 'https' ) : '';
 	return '<span class="hhv-trend__rank" aria-hidden="true">' . (int) $n . '</span>'
-		. hhv_venue_card( $i['id'], array( 'size' => $size, 'deal_text' => (string) ( $i['deal'] ?? '' ), 'deal' => empty( $i['deal'] ), 'note' => $note, 'trend' => 'top3' ) )
+		. hhv_venue_card( $i['id'], array( 'size' => $size, 'deal_text' => (string) ( $i['deal'] ?? '' ), 'deal' => empty( $i['deal'] ), 'note' => $note, 'trend' => 'winner' ) )
 		. sprintf(
-			'<div class="hhv-vote" data-hhv-vote="%1$d" hidden><button type="button" class="hhv-vote__btn" data-id="%1$d" data-rank="%2$d" data-name="%3$s" data-place="%4$s" data-deal="%5$s" data-img="%6$s"><span class="hhv-vote__label">My pick</span></button><p class="hhv-vote__result" aria-live="polite"></p><span class="hhv-vote__bar" aria-hidden="true"><span></span></span></div>',
+			'<div class="hhv-vote" data-hhv-vote="%1$d" hidden><button type="button" class="hhv-vote__btn" data-id="%1$d" data-rank="%2$d" data-name="%3$s" data-place="%4$s" data-deal="%5$s" data-img="%6$s">' . hhv_martini_icon() . '<span class="hhv-vote__label">My Fave</span></button><p class="hhv-vote__result" aria-live="polite"></p><span class="hhv-vote__bar" aria-hidden="true"><span></span></span></div>',
 			(int) $i['id'], (int) $n, esc_attr( $v['name'] ), esc_attr( (string) hhv_venue_place( $v ) ), esc_attr( $deal ), esc_url( $img )
 		);
 };
@@ -53,19 +49,13 @@ $card = function ( $i, $n, $size ) {
 		</div>
 	</section>
 
-	<?php if ( $top3 ) : ?>
-	<section class="hhv-band hhv-trend__winners" id="top-3">
+	<?php if ( $win ) : ?>
+	<section class="hhv-band hhv-trend__winners" id="best">
 		<div class="hhv-wrap">
-			<h2 class="hhv-display hhv-h2">Last week's Top 3</h2>
-			<p class="hhv-trend__week">Chosen by your votes from last week's 7.</p>
+			<h2 class="hhv-display hhv-h2">Last week's Best Happy Hour</h2>
+			<p class="hhv-trend__week">Best Las Vegas Happy Hour of the week, voted by you.</p>
 			<div class="hhv-cards hhv-trend__winnercards">
-				<?php
-				foreach ( $top3 as $w ) {
-					$src  = $w;
-					$note = esc_html( (int) ( $w['pct'] ?? 0 ) . '% of votes' ) . ( $voted( $w['credit'] ?? '' ) ? ' · ' . esc_html( $voted( $w['credit'] ) ) : '' );
-					echo hhv_venue_card( $w['id'], array( 'size' => 'lg', 'deal_text' => (string) ( $src['deal'] ?? '' ), 'deal' => empty( $src['deal'] ), 'note' => $note ) ); // phpcs:ignore WordPress.Security.EscapeOutput
-				}
-				?>
+				<?php echo hhv_venue_card( $win['id'], array( 'size' => 'lg', 'deal_text' => $win['deal'], 'deal' => '' === $win['deal'], 'note' => esc_html( hhv_trending_voted_in( $win ) ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 			</div>
 		</div>
 	</section>
@@ -74,9 +64,8 @@ $card = function ( $i, $n, $size ) {
 	<?php if ( $items ) : ?>
 	<section class="hhv-band hhv-trend__top" id="top-7">
 		<div class="hhv-wrap">
-			<h2 class="hhv-display hhv-h2">This week's top <?php echo count( $items ); ?></h2>
-			<?php if ( $range ) : ?><p class="hhv-trend__week">Ranked by 7 signals, <?php echo esc_html( $range ); ?> vs the week before.</p><?php endif; ?>
-			<p class="hhv-trend__votenote" data-hhv-vote-note<?php echo 'closed' === $phase ? '' : ' hidden'; ?>><?php echo 'closed' === $phase ? 'Voting is closed. The Top 3 are revealed in Wednesday\'s newsletter.' : ''; ?></p>
+			<h2 class="hhv-display hhv-h2">This Week's Top <?php echo count( $items ); ?></h2>
+			<p class="hhv-trend__votenote" data-hhv-vote-note<?php echo 'closed' === $phase ? '' : ' hidden'; ?>><?php echo 'closed' === $phase ? 'Voting is closed. The Best Happy Hour of the week is revealed in Wednesday\'s newsletter.' : ''; ?></p>
 			<p class="hhv-votebox__hp" aria-hidden="true"><label>Leave empty <input type="text" name="website" tabindex="-1" autocomplete="off" data-hhv-hp></label></p>
 			<div class="hhv-trend__first"><?php echo $card( $items[0], 1, 'lg' ); // phpcs:ignore WordPress.Security.EscapeOutput ?></div>
 			<?php if ( count( $items ) > 1 ) : ?>
@@ -99,7 +88,7 @@ $card = function ( $i, $n, $size ) {
 	<section class="hhv-band hhv-trend__ig">
 		<div class="hhv-wrap">
 			<h2 class="hhv-display hhv-h2">Vote on Instagram</h2>
-			<p>Comment with your pick on this week's post. Instagram votes count too.</p>
+			<p>Comment with your favorite on this week's post. Instagram votes count too.</p>
 			<div class="hhv-trend__igpost">
 				<blockquote class="instagram-media" data-instgrm-permalink="<?php echo esc_url( $post ); ?>?utm_source=ig_embed" data-instgrm-version="14"><a href="<?php echo esc_url( $post ); ?>" target="_blank" rel="noopener">View this post on Instagram</a></blockquote>
 				<script async src="https://www.instagram.com/embed.js"></script>
@@ -109,43 +98,18 @@ $card = function ( $i, $n, $size ) {
 	</section>
 	<?php endif; ?>
 
-	<?php if ( $almost ) : ?>
-	<section class="hhv-band hhv-home-picks hhv-vmore hhv-trend__almost">
-		<div class="hhv-wrap">
-			<h2 class="hhv-display hhv-h2 hhv-vmore__title">Almost trending: #8 to #<?php echo 7 + count( $almost ); ?></h2>
-			<div class="hhv-cards hhv-home-picks__cards">
-				<?php
-				foreach ( $almost as $i ) {
-					echo hhv_venue_card( $i['id'], array( 'size' => 'lg', 'take' => true, 'deal_text' => (string) ( $i['deal'] ?? '' ), 'deal' => empty( $i['deal'] ), 'trend' => false ) ); // phpcs:ignore WordPress.Security.EscapeOutput
-				}
-				?>
-			</div>
-		</div>
-	</section>
-	<?php endif; ?>
-
 	<section class="hhv-band hhv-trend__how" id="how-it-works">
 		<div class="hhv-wrap">
 			<h2 class="hhv-display hhv-h2">How it works</h2>
-			<p>Every week we find the 7 Las Vegas happy hours rising fastest over the last 7 days, ranked by 7 signals. Then it's your turn. Vote for your favorite from Wednesday to Monday, and the 3 with the most votes hit the jackpot: a spot in our Wednesday newsletter, on our blog and across our publisher network. A new 7 every Wednesday.</p>
-			<p class="hhv-trend__signals-head"><strong>The 7 signals:</strong></p>
-			<ol class="hhv-trend__signals">
-				<li>page views</li>
-				<li>card clicks around the site</li>
-				<li>Google searches</li>
-				<li>clicks to the venue's website</li>
-				<li>clicks to the venue's Instagram</li>
-				<li>reservation, phone and directions clicks</li>
-				<li>shares</li>
-			</ol>
-			<p><strong>Can't be bought:</strong> paid Featured venues are never part of the ranking.</p>
-			<p><strong>Don't miss Wednesday's new 7:</strong> <a href="<?php echo esc_url( $ig ); ?>" target="_blank" rel="noopener" data-hhv-follow>follow @<?php echo esc_html( $handle ); ?></a> or <a href="#newsletter">join the newsletter</a>.</p>
+			<p>Every week, we bring you the top 7 trending Las Vegas happy hours over the last 7 days. Tap "My Fave" to vote for your favorite. The happy hour with the most votes is crowned <?php echo $best ? '<a href="' . esc_url( $best ) . '">Best Las Vegas Happy Hour</a>' : 'Best Las Vegas Happy Hour'; // phpcs:ignore WordPress.Security.EscapeOutput ?> of the week.</p>
+			<p><strong>Can't be bought:</strong> paid Featured venues never make the list.</p>
+			<p><strong>Don't miss next week's 7-7-7:</strong> <a href="<?php echo esc_url( $ig ); ?>" target="_blank" rel="noopener" data-hhv-follow>follow @<?php echo esc_html( $handle ); ?></a> or <a href="#newsletter">join the newsletter</a>.</p>
 		</div>
 	</section>
 
 	<section class="hhv-band hhv-band--cream hhv-trend__news" id="newsletter">
 		<div class="hhv-wrap">
-			<?php echo render_block( array( 'blockName' => 'hhv/newsletter', 'attrs' => array( 'title' => 'Get the Top 7 in your inbox every week, plus the best new happy hours in Las Vegas.' ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+			<?php echo render_block( array( 'blockName' => 'hhv/newsletter', 'attrs' => array( 'title' => 'Get the best new happy hours in your inbox every week.' ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 		</div>
 	</section>
 
@@ -164,27 +128,29 @@ $card = function ( $i, $n, $size ) {
 		</div>
 	</section>
 
+	<?php echo do_shortcode( '[hhv_blog_posts show_on="" count="3" title="Top Shelf" tagline="Happy hour news, events and local finds."]' ); // Latest posts, same section as the homepage. phpcs:ignore WordPress.Security.EscapeOutput ?>
+
 	<?php if ( $items ) : ?>
 	<dialog class="hhv-votebox" data-hhv-votebox aria-labelledby="hhv-votebox-title" closedby="any">
 		<button type="button" class="hhv-votebox__x" data-hhv-close aria-label="Close">&times;</button>
-		<p class="hhv-votebox__eyebrow">Your pick</p>
+		<p class="hhv-votebox__eyebrow">Your Fave</p>
 		<h2 class="hhv-display hhv-votebox__title" id="hhv-votebox-title"></h2>
 		<p class="hhv-votebox__result" data-hhv-box-result></p>
 		<img class="hhv-votebox__preview" data-hhv-preview alt="Your share image" hidden>
-		<p class="hhv-votebox__lead">Share to your Story and help your favorite make the Top 3.</p>
-		<button type="button" class="hhv-btn hhv-btn--outline hhv-votebox__share" data-hhv-story>Share my pick to your Story</button>
+		<p class="hhv-votebox__lead">Share to your Story and help your favorite win Best Happy Hour of the week.</p>
+		<button type="button" class="hhv-btn hhv-btn--outline hhv-votebox__share" data-hhv-story>Share to your Story</button>
 		<div class="hhv-votebox__alt" data-hhv-alt hidden>
-			<a class="hhv-btn hhv-btn--outline" data-hhv-download download="my-top-7-pick.png" href="#">Download image</a>
+			<a class="hhv-btn hhv-btn--outline" data-hhv-download download="my-777-fave.png" href="#">Download image</a>
 			<button type="button" class="hhv-btn hhv-btn--outline" data-hhv-copy>Copy link</button>
 		</div>
 		<p class="hhv-votebox__status" data-hhv-status aria-live="polite"></p>
-		<a class="hhv-btn hhv-votebox__follow" href="<?php echo esc_url( $ig ); ?>" target="_blank" rel="noopener" data-hhv-follow>Follow @<?php echo esc_html( $handle ); ?> for next week's Top 7</a>
+		<a class="hhv-btn hhv-votebox__follow" href="<?php echo esc_url( $ig ); ?>" target="_blank" rel="noopener" data-hhv-follow>Follow @<?php echo esc_html( $handle ); ?> for next week's 7-7-7</a>
 		<button type="button" class="hhv-votebox__inbox" data-hhv-inbox aria-expanded="false">Or get it in your inbox</button>
 		<div class="hhv-votebox__news" data-hhv-news hidden>
 			<?php echo render_block( array( 'blockName' => 'hhv/newsletter', 'attrs' => array( 'title' => '', 'note' => 'No Spam. No Junk. No Pressure.' ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 		</div>
 		<form class="hhv-votebox__credit" data-hhv-credit>
-			<label for="hhv-credit">Credit me if my pick wins Fans' Pick:</label>
+			<label for="hhv-credit">Credit me if my favorite wins Best Happy Hour:</label>
 			<div class="hhv-votebox__creditrow">
 				<input class="hhv-input" id="hhv-credit" name="credit" type="text" maxlength="60" placeholder="Name or @handle (optional)" autocomplete="nickname">
 				<button type="submit" class="hhv-btn hhv-btn--outline">Save</button>

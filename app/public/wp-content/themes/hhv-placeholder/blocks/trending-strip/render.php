@@ -1,14 +1,15 @@
 <?php
 /**
- * Homepage strip (0.2.52, 0.2.54): "Trending this week" = Top 7 numbers 1 to 3 + subhead + button to the Top 7 page.
- * While last week's Top 3 are on show (Wednesday reveal to the next Tuesday evening, inc/trending.php) one line names them.
+ * Homepage strip (0.2.52, 0.2.55): "Trending this week" = Top 7 numbers 1 to 3 + subhead + button to the Top 7 page.
+ * While last week's Best Happy Hour is on show (Wednesday reveal to the next Tuesday evening, inc/trending.php) one line
+ * names it.
  */
 $data  = hhv_trending_data();
 $items = array_slice( $data['items'], 0, 3 );
 if ( ! $items ) {
 	return;
 }
-$wins = hhv_trending_winners();
+$win  = hhv_trending_winner();
 $url  = hhv_trending_url();
 ?>
 <section <?php echo get_block_wrapper_attributes( array( 'class' => 'hhv-band hhv-home-picks hhv-trend-strip' ) ); ?>>
@@ -16,14 +17,14 @@ $url  = hhv_trending_url();
 		<div class="hhv-trend-strip__head">
 			<div>
 				<h2 class="hhv-display hhv-h2">Trending this week</h2>
-				<p class="hhv-trend-strip__sub">7 happy hours. 7 days. 7 signals. Your vote decides the Top 3.</p>
+				<p class="hhv-trend-strip__sub">Trending happy hours this week. Your vote crowns the best.</p>
 			</div>
 			<a class="hhv-btn hhv-btn--outline hhv-trend-strip__btn" href="<?php echo esc_url( $url ); ?>">See all 7 and vote</a>
 		</div>
-		<?php if ( $wins ) : ?>
-			<p class="hhv-trend-strip__wins"><strong>Last week's Top 3:</strong>
-				<?php echo implode( ', ', array_map( fn( $w ) => esc_html( hhv_venue_name( get_the_title( $w['id'] ) ) ), $wins['top3'] ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?>.
-				<a href="<?php echo esc_url( $url . '#top-3' ); ?>">See the Top 3</a></p>
+		<?php if ( $win ) : ?>
+			<p class="hhv-trend-strip__wins"><strong>Last week's Best Happy Hour:</strong>
+				<?php echo esc_html( hhv_venue_name( get_the_title( $win['id'] ) ) ); ?>.
+				<a href="<?php echo esc_url( $url . '#best' ); ?>">See the winner</a></p>
 		<?php endif; ?>
 		<div class="hhv-cards hhv-home-picks__cards">
 			<?php

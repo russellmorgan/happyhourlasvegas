@@ -1,0 +1,12 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "hhv/trending-best",
+	"title": "Best Las Vegas Happy Hours (weekly winners)",
+	"category": "hhv",
+	"icon": "awards",
+	"description": "Best page: every weekly winner of the 7-7-7 vote, newest first. Reads the Trending page meta hhv_trending_top3 (set by trending-top3.php, ~/hhv/TRENDING-HOW.md).",
+	"usesContext": [ "postId" ],
+	"supports": { "html": false },
+	"render": "file:./render.php"
+}

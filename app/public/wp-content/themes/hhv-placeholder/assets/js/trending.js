@@ -1,4 +1,4 @@
-// Top 7 Trending page (blocks/trending, inc/trending.php): one tap "My pick" votes, live percentages, the box after
+// Top 7 Trending page (blocks/trending, inc/trending.php): one tap "My Fave" votes, live percentages, the box after
 // voting and the 1080x1920 share image (drawn in the visitor's browser, never uploaded or stored).
 // The page HTML is cached by Cloudflare, so the vote state always loads by fetch (GET /wp-json/hhv/v1/vote, no-store).
 ( function () {
@@ -34,7 +34,7 @@
 	var resultText = function ( id, name ) {
 		var n = ( state.counts && state.counts[ id ] ) || 0;
 		if ( state.pick === id ) {
-			return n <= 1 && state.total <= 1 ? 'You\'re the first to pick ' + name + '.' : 'You and ' + pct( n ) + '% of voters picked ' + name + '.';
+			return n <= 1 && state.total <= 1 ? 'You\'re the first to vote for ' + name + '.' : 'You and ' + pct( n ) + '% of voters chose ' + name + '.';
 		}
 		return pct( n ) + '% of voters';
 	};
@@ -46,13 +46,13 @@
 	function render() {
 		var voted = !! state.pick;
 		if ( ! state.open ) {
-			say( 'closed' === state.phase ? 'Voting is closed. The Top 3 are revealed in Wednesday\'s newsletter.' : '' );
+			say( 'closed' === state.phase ? 'Voting is closed. The Best Happy Hour of the week is revealed in Wednesday\'s newsletter.' : '' );
 			rows.forEach( function ( r ) {
 				r.hidden = true;
 			} );
 			return;
 		}
-		say( voted ? '' : 'Tap "My pick" on your favorite. One vote per person each week.' );
+		say( voted ? '' : 'Tap "My Fave" to vote for your favorite happy hour.' );
 		rows.forEach( function ( r ) {
 			var b = r.querySelector( '.hhv-vote__btn' );
 			var id = parseInt( b.getAttribute( 'data-id' ), 10 );
@@ -62,7 +62,7 @@
 			r.classList.toggle( 'is-pick', state.pick === id );
 			b.hidden = voted && state.pick !== id;
 			b.disabled = false;
-			b.querySelector( '.hhv-vote__label' ).textContent = state.pick === id ? 'Your pick ✓' : 'My pick';
+			b.querySelector( '.hhv-vote__label' ).textContent = state.pick === id ? 'Your Fave' : 'My Fave';
 			b.setAttribute( 'aria-pressed', state.pick === id ? 'true' : 'false' );
 			res.textContent = voted ? resultText( id, b.getAttribute( 'data-name' ) ) : '';
 			r.querySelector( '.hhv-vote__bar span' ).style.width = voted ? pct( ( state.counts && state.counts[ id ] ) || 0 ) + '%' : '0';
@@ -88,7 +88,7 @@
 		}
 		var id = parseInt( b.getAttribute( 'data-id' ), 10 );
 		if ( state.pick ) {
-			openBox( btnOf( state.pick ) ); // "Your pick ✓": open the share box again.
+			openBox( btnOf( state.pick ) ); // "Your Fave": open the share box again.
 			return;
 		}
 		rows.forEach( function ( r ) {
@@ -152,7 +152,7 @@
 		}
 		shareFile = null;
 		makeImage( b ).then( function ( blob ) {
-			shareFile = new File( [ blob ], 'my-top-7-pick.png', { type: 'image/png' } );
+			shareFile = new File( [ blob ], 'my-777-fave.png', { type: 'image/png' } );
 			if ( shareUrl ) {
 				URL.revokeObjectURL( shareUrl );
 			}
@@ -227,7 +227,7 @@
 			} ).then( function ( r ) {
 				return r.json();
 			} ).then( function ( s ) {
-				status( 'ok' === s.code ? 'Saved. If your pick wins Fans\' Pick, we\'ll credit ' + credit + '.' : 'That didn\'t save. Please try again.' );
+				status( 'ok' === s.code ? 'Saved. If your favorite wins Best Happy Hour, we\'ll credit ' + credit + '.' : 'That didn\'t save. Please try again.' );
 			} ).catch( function () {
 				status( 'That didn\'t save. Please try again.' );
 			} );
@@ -368,7 +368,7 @@
 			ctx.letterSpacing = '4px';
 		}
 		ctx.fillStyle = GOLD;
-		ctx.fillText( 'MY PICK · TOP 7 TRENDING THIS WEEK', W / 2, 400 );
+		ctx.fillText( 'MY FAVE · 7-7-7 TRENDING THIS WEEK', W / 2, 400 );
 		if ( 'letterSpacing' in ctx ) {
 			ctx.letterSpacing = '0px';
 		}
@@ -427,10 +427,11 @@
 
 		// Place
 		if ( d.place ) {
-			ctx.font = 'italic 46px "Libre Caslon Text"';
+			var pl = fit( ctx, d.place, 'italic %spx "Libre Caslon Text"', 46, 30, W - 200, 1 ); // long casino + area names shrink to fit
+			ctx.font = 'italic ' + pl.size + 'px "Libre Caslon Text"';
 			ctx.fillStyle = GOLD;
 			y1 += 78;
-			ctx.fillText( d.place, W / 2, y1 );
+			ctx.fillText( pl.lines[ 0 ], W / 2, y1 );
 		}
 		// Deal line
 		if ( dl ) {
@@ -448,8 +449,10 @@
 		ctx.moveTo( 160, 1606 );
 		ctx.lineTo( W - 160, 1606 );
 		ctx.stroke();
-		var foot = [ 'Help it make the Top 3.', 'Vote at happyhourvegas.com · @' + handle ];
+		var foot = [ 'Help it win Best Happy Hour of the week.', 'Vote at happyhourvegas.com · @' + handle ];
+		var f0 = fit( ctx, foot[ 0 ], '600 %spx "Barlow Condensed"', 50, 30, W - 180, 1 );
 		var f = fit( ctx, foot[ 1 ], '600 %spx "Barlow Condensed"', 50, 30, W - 180, 1 );
+		f.size = f0.size = Math.min( f.size, f0.size ); // same size on both lines
 		ctx.font = '600 ' + f.size + 'px "Barlow Condensed"';
 		ctx.fillStyle = GOLD;
 		ctx.fillText( foot[ 0 ], W / 2, 1672 );
