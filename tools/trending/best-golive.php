@@ -91,3 +91,9 @@ foreach ( $wpdb->get_results( "SELECT ID, post_type, post_name, post_content FRO
 	$say( "links in {$p->post_type} {$p->ID} {$p->post_name}: $n -> Best page" . ( false !== strpos( $c, 'las-vegas-happy-hour-hot-spots' ) ? ' (SOME LEFT: check by hand)' : '' ) );
 	if ( $W && $n ) { $wpdb->update( $wpdb->posts, array( 'post_content' => $c ), array( 'ID' => $p->ID ) ); clean_post_cache( $p->ID ); }
 }
+
+// Cached "Next round" sections (transients hhv_lmore_*) may still hold a link to the retired page: drop them (they rebuild).
+foreach ( $wpdb->get_col( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE '\_transient\_hhv\_lmore%' AND option_value LIKE '%las-vegas-happy-hour-hot-spots%'" ) as $o ) {
+	$say( 'cache ' . $o . ' cleared' );
+	if ( $W ) delete_transient( substr( $o, strlen( '_transient_' ) ) );
+}
