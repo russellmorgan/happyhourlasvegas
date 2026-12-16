@@ -8,8 +8,9 @@
  * "download", "copy_link"). Votes are NOT a ranking signal: they crown the week's ONE winner, Best Las Vegas Happy Hour of
  * the week (trending-top3.php, Tuesday).
  * exclude= : last week's 7 + the winners of the last 3 weeks (winners.csv), plus the listings Andrew chose for the newsletter.
- * Card note (saved with save=): "Trending: 3X more views" = page views a day this week / last week (whole number from 2X,
- * one decimal below). No views last week or not up on views: "Trending: 2X more interest" from the combined score.
+ * Card note (saved with save=; Andrew, Dec 15 night): last week had at least 10 page views -> "Trending: 3X more views"
+ * (page views a day this week / last week, whole number from 2X, one decimal below); fewer than 10 last week ->
+ * "Trending: new this week". Rare case, 10+ last week but views not up: "Trending: 2X more interest" (combined score).
  * deals.csv: listing_id,deal (the hand written deal line in house style; the same line goes on the page, the post and the
  * social CSV). Picks without one get the automatic line and the flag "needs a hand written deal line".
  * Read only unless save=PAGE_ID: then the result goes into that page's meta hhv_trending (the Trending page reads it).
@@ -129,7 +130,8 @@ if ( ! empty( $A['save'] ) ) {
 	$mult = fn( $m ) => ( $m >= 1.95 ? (string) round( $m ) : rtrim( rtrim( number_format( $m, 1 ), '0' ), '.' ) ) . 'X';
 	$growth_note = function ( $x ) use ( $dc, $dl, $mult ) {
 		$a = ( $x['raw_this']['page_view'] ?? 0 ) / $dc; $b = ( $x['raw_last']['page_view'] ?? 0 ) / $dl;
-		return $b > 0 && $a / $b >= 1.15 ? 'Trending: ' . $mult( $a / $b ) . ' more views' : 'Trending: ' . $mult( $x['growth'] ) . ' more interest';
+		if ( ( $x['raw_last']['page_view'] ?? 0 ) < 10 ) return 'Trending: new this week';
+		return $a / $b >= 1.15 ? 'Trending: ' . $mult( $a / $b ) . ' more views' : 'Trending: ' . $mult( $x['growth'] ) . ' more interest';
 	};
 	$meta = array( 'updated' => wp_date( 'Y-m-d' ), 'week' => "$t0:$t1", 'practice' => ! empty( $A['practice'] ),
 		'items' => array_map( fn( $x ) => array( 'id' => $x['id'], 'note' => $growth_note( $x ), 'deal' => $x['deal_line'] ), $pick ),

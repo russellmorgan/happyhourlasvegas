@@ -26,6 +26,7 @@
 .hhv-lhero__text { display: flex; flex-direction: column; justify-content: center; gap: 8px; }
 .hhv-lhero__text .hhv-lhero__eyebrow { margin: 0; }
 .hhv-lhero__intro { margin: 6px 0 0; font-size: 16px; line-height: 1.5; max-width: 60ch; }
+.hhv-lhero__intro a { color: var(--hhv-gold); }
 /* Photo card = exactly the height of the text column (label, title, stats, intro); the photo fills it, cropped. */
 .hhv-lhero__feature { position: relative; display: block; min-height: 0; border-radius: var(--radius-md); overflow: hidden; color: var(--hhv-cream); text-decoration: none; }
 .hhv-lhero__feature .hhv-img { position: absolute; inset: 0; aspect-ratio: auto; height: 100%; }

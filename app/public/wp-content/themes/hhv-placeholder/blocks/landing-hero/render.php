@@ -30,7 +30,7 @@ $v        = $featured ? hhv_venue( $featured ) : null;
 				</p>
 			<?php endif; ?>
 			<?php if ( $l['intro'] ) : ?>
-				<p class="hhv-lhero__intro"><?php echo esc_html( $l['intro'] ); ?></p>
+				<p class="hhv-lhero__intro"><?php echo hhv_link_best_page( esc_html( $l['intro'] ) ); // escaped above; links "Best Las Vegas Happy Hours" (0.2.56) ?></p>
 			<?php endif; ?>
 		</div>
 		<?php if ( $v ) : ?>
