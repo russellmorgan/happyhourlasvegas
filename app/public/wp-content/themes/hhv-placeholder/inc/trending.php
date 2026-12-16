@@ -348,15 +348,3 @@ function hhv_trending_ig_url( $url ) {
 function hhv_martini_icon( $class = 'hhv-vote__icon' ) {
 	return '<svg class="' . esc_attr( $class ) . '" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 4h17L12 13.5z"/><path d="M12 13.5V20"/><path d="M7.5 20h9"/><circle cx="14.6" cy="7.4" r="1.4"/><path d="M15.6 6.4 18.4 2.6"/></svg>';
 }
-
-/**
- * Landing intros (plain text): the first "Best Las Vegas Happy Hours" links to the Best page once it is published
- * (0.2.56; Hot Spots points to it). Takes and returns escaped HTML.
- */
-function hhv_link_best_page( $html ) {
-	$url = hhv_trending_best_url();
-	if ( ! $url || false === strpos( $html, 'Best Las Vegas Happy Hours' ) || untrailingslashit( $url ) === untrailingslashit( get_permalink() ) ) {
-		return $html;
-	}
-	return preg_replace( '/Best Las Vegas Happy Hours/', '<a href="' . esc_url( $url ) . '">Best Las Vegas Happy Hours</a>', $html, 1 );
-}
