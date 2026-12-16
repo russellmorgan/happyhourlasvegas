@@ -1,7 +1,7 @@
 <?php
 /**
  * Top 7 Trending Happy Hours: weekly ranking (process: ~/hhv/TRENDING-HOW.md).
- * wp eval-file - this=YYYY-MM-DD:YYYY-MM-DD last=YYYY-MM-DD:YYYY-MM-DD gsc=/path/gsc.csv [exclude=1,2,3] [deals=/path/deals.csv] [save=PAGE_ID] [practice] < trending-rank.php
+ * wp eval-file - this=YYYY-MM-DD:YYYY-MM-DD last=YYYY-MM-DD:YYYY-MM-DD gsc=/path/gsc.csv [exclude=1,2,3] [backups=5] [deals=/path/deals.csv] [save=PAGE_ID] [practice] < trending-rank.php
  * The 7 signals (Andrew, Dec 15, step 4 model): 1 page views, 2 card clicks around the site (card views fold in at a low
  * weight), 3 Google searches (Search Console clicks), 4 website clicks, 5 Instagram clicks, 6 reservation, phone and
  * directions clicks, 7 shares (listing page Share button "share_listing" + Trending page "Share to your Story" "share",
@@ -83,7 +83,7 @@ while ( count( array_unique( array_column( $pick, 'area' ) ) ) < AREAS ) {
 	usort( $pick, fn( $a, $b ) => $b['growth'] <=> $a['growth'] );
 }
 $ids = array_column( $pick, 'id' );
-$back = array(); foreach ( $all as $x ) { if ( count( $back ) >= 5 ) break; if ( ! in_array( $x['id'], $ids, true ) ) $back[] = $x; }
+$back = array(); foreach ( $all as $x ) { if ( count( $back ) >= (int) ( $A['backups'] ?? 5 ) ) break; if ( ! in_array( $x['id'], $ids, true ) ) $back[] = $x; }
 
 /* Details for the picks, backups and new listings: deal, hours, flags, Instagram, best photo. */
 $detail = function ( &$x ) use ( $wpdb, $DT, $deals ) {
