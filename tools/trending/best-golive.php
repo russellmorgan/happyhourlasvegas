@@ -5,7 +5,9 @@
  * 1. Best page /best-las-vegas-happy-hours/: create if missing, publish, intro (excerpt), Rank Math title + description.
  * 2. Rank Math redirect "best-las-vegas-happy-hours" -> homepage (live #427): inactive (it would hide the page).
  * 3. New Rank Math 301: best-happy-hour-las-vegas -> the Best page (catches that search wording; it was a 404).
- * 4. Hot Spots page 3290 intro: "our favorites" instead of "best", pointing to the Best page (theme 0.2.56 links it).
+ * 4. Retire Hot Spots /las-vegas-happy-hour-hot-spots/ (Andrew, Dec 15 night; replaces the intro reword): draft (content
+ *    kept), 301 from its address (with and without slash) to the Best page, older redirects into it re-pointed, removed
+ *    from menus, internal links in published content pointed to the Best page. Draft pages leave the sitemap.
  * Afterwards: wp rankmath sitemap generate; purge Cloudflare.
  */
 global $wpdb;
@@ -48,9 +50,44 @@ if ( ! $have ) {
 	}
 }
 
-// 4. Hot Spots intro
-$old = 'Happy Hour Hot Spots is a curation of our favorite Las Vegas Happy Hours. We Update this category with new and what we think are the best happy hours in Las Vegas.';
-$new = 'Happy Hour Hot Spots is our list of favorite Las Vegas happy hours, updated often with new spots we love. For the happy hours you voted the best each week, see Best Las Vegas Happy Hours.';
-$hs  = get_post( 3290 );
-if ( $hs && $old === $hs->post_excerpt ) { $say( 'Hot Spots 3290 intro reworded' ); if ( $W ) { $wpdb->update( $wpdb->posts, array( 'post_excerpt' => $new ), array( 'ID' => 3290 ) ); clean_post_cache( 3290 ); } }
-else echo '  Hot Spots intro is not the old text (' . ( $hs && $new === $hs->post_excerpt ? 'already new' : 'changed by someone: left alone' ) . ")\n";
+// 4. Retire Hot Spots (Andrew, Dec 15 night): draft (content kept), 301 to the Best page, out of menus and links.
+$hs = get_page_by_path( 'las-vegas-happy-hour-hot-spots' );
+if ( ! $hs ) { echo "  Hot Spots page not found\n"; return; }
+$say( "Hot Spots {$hs->ID} ({$hs->post_status}) -> draft, content kept" );
+if ( $W && 'draft' !== $hs->post_status ) { $wpdb->update( $wpdb->posts, array( 'post_status' => 'draft' ), array( 'ID' => $hs->ID ) ); clean_post_cache( $hs->ID ); }
+
+$have = false;
+foreach ( $wpdb->get_results( "SELECT id, status, url_to, sources FROM $R" ) as $r ) foreach ( (array) maybe_unserialize( $r->sources ) as $src ) if ( 'las-vegas-happy-hour-hot-spots' === trim( (string) ( $src['pattern'] ?? '' ), '/' ) ) { $have = true; echo "  exists: #{$r->id} ({$r->status}) -> {$r->url_to}\n"; }
+if ( ! $have ) {
+	$say( "new 301 las-vegas-happy-hour-hot-spots (with and without slash) -> $best_url" );
+	if ( $W ) {
+		$red = \RankMath\Redirections\Redirection::from( array( 'url_to' => $best_url, 'header_code' => 301, 'status' => 'active', 'sources' => array(
+			array( 'pattern' => 'las-vegas-happy-hour-hot-spots', 'comparison' => 'exact', 'ignore' => '' ),
+			array( 'pattern' => 'las-vegas-happy-hour-hot-spots/', 'comparison' => 'exact', 'ignore' => '' ) ) ) );
+		echo '  saved redirect #' . $red->save() . "\n";
+	}
+}
+// Older redirects that send people to Hot Spots: point them at the Best page (no chains).
+foreach ( $wpdb->get_results( "SELECT id, url_to FROM $R WHERE url_to LIKE '%las-vegas-happy-hour-hot-spots%'" ) as $r ) {
+	$say( "redirect #{$r->id} target {$r->url_to} -> $best_url" );
+	if ( $W ) $wpdb->update( $R, array( 'url_to' => $best_url ), array( 'id' => $r->id ) );
+}
+
+// Menus: the navigation-link block for the page (header menu 8763, any other navigation post).
+foreach ( get_posts( array( 'post_type' => 'wp_navigation', 'post_status' => 'any', 'numberposts' => -1 ) ) as $nav ) {
+	$c = preg_replace( '#\s*<!-- wp:navigation-link \{[^}]*"id":' . $hs->ID . '\b[^}]*\} /-->#', '', $nav->post_content, -1, $n );
+	if ( $n ) { $say( "menu {$nav->ID}: removed $n Hot Spots item(s)" ); if ( $W ) { $wpdb->update( $wpdb->posts, array( 'post_content' => $c ), array( 'ID' => $nav->ID ) ); clean_post_cache( $nav->ID ); } }
+}
+foreach ( $wpdb->get_col( $wpdb->prepare( "SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key = '_menu_item_object_id' AND meta_value = %s", $hs->ID ) ) as $item ) {
+	$say( "classic menu item $item removed" );
+	if ( $W ) wp_delete_post( $item, true );
+}
+
+// Internal links in published content (old Elementor backups in postmeta are left alone: never shown).
+$from = array( home_url( '/las-vegas-happy-hour-hot-spots/' ), home_url( '/las-vegas-happy-hour-hot-spots' ), '"/las-vegas-happy-hour-hot-spots/"' );
+$to   = array( $best_url, $best_url, '"' . wp_make_link_relative( $best_url ) . '"' );
+foreach ( $wpdb->get_results( "SELECT ID, post_type, post_name, post_content FROM {$wpdb->posts} WHERE post_status = 'publish' AND post_type NOT IN ('wp_navigation','revision') AND post_content LIKE '%las-vegas-happy-hour-hot-spots%'" ) as $p ) {
+	$c = str_replace( $from, $to, $p->post_content, $n );
+	$say( "links in {$p->post_type} {$p->ID} {$p->post_name}: $n -> Best page" . ( false !== strpos( $c, 'las-vegas-happy-hour-hot-spots' ) ? ' (SOME LEFT: check by hand)' : '' ) );
+	if ( $W && $n ) { $wpdb->update( $wpdb->posts, array( 'post_content' => $c ), array( 'ID' => $p->ID ) ); clean_post_cache( $p->ID ); }
+}
