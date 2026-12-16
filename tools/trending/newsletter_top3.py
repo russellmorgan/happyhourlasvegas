@@ -16,7 +16,7 @@ if sys.argv[1] == 'intro':
     r = json.loads(next(l for l in open(sys.argv[2], encoding='utf-8') if l.startswith('RESULT '))[7:])
     deals = {int(c[0]): c[1] for c in csv.reader(open(sys.argv[3], encoding='utf-8')) if c and c[0].isdigit()}
     date = re.search(r'(\d{4}-\d{2}-\d{2})', os.path.basename(sys.argv[2])).group(1)
-    top = [dict(rank=n + 1, name=x['name'], area=' · '.join(p for p in (x['spot'], x['area']) if p), deal=deals[x['id']], photo=x['photo'], url=x['url'])
+    top = [dict(rank=n + 1, name=x['name'], area=' · '.join(p for p in (x['spot'], x['area']) if p), deal=deals[x['id']], photo=x['photo'].replace('http://', 'https://', 1), url=x['url'])
            for n, x in enumerate(r['top7'][:3])]
     data = dict(list=date, top3=top, trending_url=TRENDING, instagram='https://www.instagram.com/happyhourvegas/', handle='happyhourvegas')
     tplname, outname, args = 'newsletter-top7-intro-template.html', 'newsletter-intro-%s.html' % date, sys.argv[4:]
