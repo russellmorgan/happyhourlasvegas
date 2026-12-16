@@ -3,7 +3,8 @@
  * Best Las Vegas Happy Hours page (/best-las-vegas-happy-hours/, templates/page-best-las-vegas-happy-hours.html, 0.2.55).
  * Every weekly winner of the 7-7-7 vote, newest first (hhv_trending_winner_history(), inc/trending.php): a winner is
  * added by itself on its reveal Wednesday once trending-top3.php has saved it. Order: hero (page title + excerpt), the
- * "Vote for this week's 7-7-7" button, the winners, ItemList schema.
+ * "Vote for this week's 7-7-7" button, the winners, ItemList schema. Before the first winner (0.2.57): "This week's
+ * contenders" = this week's 7 as small cards linked to their listings + the vote button; the winners list replaces it.
  */
 $page = get_post( $block->context['postId'] ?? get_queried_object_id() );
 $hist = hhv_trending_winner_history();
@@ -27,7 +28,18 @@ $week = fn( $w ) => $w['list'] ? wp_date( 'F j, Y', strtotime( $w['list'] . ' 12
 	<section class="hhv-band hhv-best__list">
 		<div class="hhv-wrap">
 			<?php if ( ! $hist ) : ?>
-				<p class="hhv-best__empty">The first Best Las Vegas Happy Hour is crowned <?php echo esc_html( $next ?: 'soon' ); ?>. <a href="<?php echo esc_url( $vote ); ?>">Vote for your favorite now</a>.</p>
+				<h2 class="hhv-display hhv-h2">This week's contenders</h2>
+				<p class="hhv-best__empty">The first Best Las Vegas Happy Hour is crowned <?php echo esc_html( $next ?: 'soon' ); ?>. Tap "My Fave" on your favorite to vote.</p>
+				<?php if ( $data['items'] ) : ?>
+					<div class="hhv-cards hhv-best__contenders">
+						<?php
+						foreach ( $data['items'] as $i ) {
+							echo hhv_venue_card( $i['id'], array( 'deal_text' => (string) ( $i['deal'] ?? '' ), 'deal' => empty( $i['deal'] ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput
+						}
+						?>
+					</div>
+				<?php endif; ?>
+				<p class="hhv-best__cta hhv-best__cta--end"><a class="hhv-btn" href="<?php echo esc_url( $vote ); ?>">Vote for this week's 7-7-7</a></p>
 			<?php endif; ?>
 			<?php foreach ( $hist as $n => $w ) : ?>
 				<?php $name = hhv_venue_name( get_the_title( $w['id'] ) ); ?>
