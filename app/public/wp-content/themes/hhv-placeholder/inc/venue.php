@@ -245,7 +245,7 @@ function hhv_img( $src, $alt = '', $label = '', $attrs = '' ) {
 	return sprintf(
 		'<span class="hhv-img"%s>%s%s</span>',
 		$attrs ? ' ' . $attrs : '',
-		$src ? sprintf( '<img src="%s" alt="%s" loading="lazy" decoding="async">', esc_url( $src ), esc_attr( $alt ) ) : '',
+		$src ? sprintf( '<img src="%s" alt="%s"%s decoding="async">', esc_url( $src ), esc_attr( $alt ), hhv_img_eager() ? '' : ' loading="lazy"' ) : '', // first photos on landing pages: eager (inc/speed.php)
 		$label ? '<span class="hhv-img__label">' . esc_html( $label ) . '</span>' : ''
 	);
 }
