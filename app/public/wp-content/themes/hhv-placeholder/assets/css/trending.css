@@ -152,3 +152,8 @@ a.hhv-trendtag:hover { background: var(--hhv-teal); }
 @media (max-width: 700px) { .hhv-cards.hhv-best__contenders { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; } .hhv-best__contenders .hhv-card__title { font-size: 20px; } .hhv-best__contenders .hhv-img .hhv-trendtag { font-size: 9px; } }
 .hhv-trend__igvote { margin: 6px 0 0; font-size: 15px; color: var(--hhv-cream); }
 .hhv-trend__igvote a { color: var(--hhv-gold); }
+
+/* Best of YEAR special edition (0.2.61) */
+.hhv-trend__disclose { font-size: 14px; line-height: 1.5; color: var(--text-on-dark-muted); }
+.hhv-best__years + .hhv-best__list { padding-top: 0; }
+.hhv-best__weekly { margin: 0 0 1.25rem; }

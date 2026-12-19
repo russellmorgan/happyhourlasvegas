@@ -26,6 +26,15 @@
  *   Best page         /best-las-vegas-happy-hours/ (blocks/trending-best): every revealed winner, newest first.
  * Option hhv_vote_test_state = open | closed | results forces the vote phase (results = open + the latest winners shown
  * whatever the dates). Staging tests only, never on live.
+ *
+ * Special edition (0.2.61, Best of 2026): hhv_trending may carry "special": {"key":"best-2026","year":2026,"title",
+ *   "intro","disclosure"} and its own "closes" (Dec 30). The Trending page, homepage strip, badges, vote box, share image
+ *   and closed message then use the special wording ("Best Happy Hour of 2026"); the weekly "Can't be bought" line is
+ *   hidden; "disclosure" shows as small print while a paid Featured listing is in the 7. Its winner is NOT a weekly winner:
+ *   trending-top3.php year=2026 saves it in page meta hhv_best_year (newest first, kept forever):
+ *   [{year, list, revealed, until, id, votes, site, instagram, pct, credit, deal}]. From "revealed" (Dec 31) it heads the
+ *   Best page ("Best Las Vegas Happy Hour of 2026") and its cards and listing page carry a "Best of 2026" badge through
+ *   "until" (Dec 31 of the next year).
  */
 
 const HHV_TREND_SLUG     = 'trending-happy-hours-las-vegas';
@@ -58,6 +67,7 @@ function hhv_trending_data() {
 		'almost'  => array_values( array_filter( (array) ( $raw['almost'] ?? array() ), $ok ) ),
 		'new'     => array_values( array_filter( (array) ( $raw['new'] ?? array() ), fn( $id ) => $ok( array( 'id' => $id ) ) ) ),
 		'closes'  => (string) ( $raw['closes'] ?? '' ),
+		'special' => is_array( $raw['special'] ?? null ) && ! empty( $raw['special']['year'] ) ? $raw['special'] : null,
 	);
 	if ( ! $data['closes'] && $data['updated'] ) { // the first Monday after the list went live
 		$data['closes'] = wp_date( 'Y-m-d', strtotime( 'next monday', strtotime( $data['updated'] . ' 12:00' ) ) );
@@ -93,6 +103,71 @@ function hhv_trending_phase() {
 	$d     = hhv_trending_data();
 	$today = wp_date( 'Y-m-d' );
 	return $phase = $d['items'] && $d['updated'] <= $today && $today <= $d['closes'] ? 'open' : 'closed';
+}
+
+/** The special edition on the page (Best of YEAR), or null. */
+function hhv_trending_special() {
+	return hhv_trending_data()['special'];
+}
+
+/** "of the week" or "of 2026": what the vote crowns (wording on the page, box, share image). */
+function hhv_trending_prize() {
+	$sp = hhv_trending_special();
+	return $sp ? 'Best Happy Hour of ' . (int) $sp['year'] : 'Best Happy Hour of the week';
+}
+
+/** Message once voting has closed. */
+function hhv_trending_closed_msg() {
+	$sp = hhv_trending_special();
+	if ( ! $sp ) {
+		return 'Voting is closed. The Best Happy Hour of the week is revealed in Wednesday\'s newsletter.';
+	}
+	return hhv_trending_year_winner( (int) $sp['year'] )
+		? 'Voting is closed. Meet the Best Las Vegas Happy Hour of ' . (int) $sp['year'] . '.'
+		: 'Voting is closed. The Best Las Vegas Happy Hour of ' . (int) $sp['year'] . ' is revealed on New Year\'s Eve.';
+}
+
+/** Every revealed Best of YEAR winner, newest first: [{year, list, revealed, until, id, votes, pct, credit, deal}]. */
+function hhv_trending_year_winners() {
+	static $h = null;
+	if ( null !== $h ) {
+		return $h;
+	}
+	$h    = array();
+	$page = hhv_trending_page();
+	$all  = $page ? json_decode( (string) get_post_meta( $page->ID, 'hhv_best_year', true ), true ) : null;
+	$test = 'results' === get_option( 'hhv_vote_test_state' );
+	$today = wp_date( 'Y-m-d' );
+	foreach ( is_array( $all ) ? $all : array() as $e ) {
+		$rev = (string) ( $e['revealed'] ?? '' );
+		if ( empty( $e['id'] ) || empty( $e['year'] ) || ! ( $test || ( $rev && $rev <= $today ) ) || 'publish' !== get_post_status( $e['id'] ) || hhv_is_paused( $e['id'] ) ) {
+			continue;
+		}
+		$h[] = array( 'year' => (int) $e['year'], 'list' => (string) ( $e['list'] ?? '' ), 'revealed' => $rev, 'until' => (string) ( $e['until'] ?? ( (int) $e['year'] + 1 ) . '-12-31' ), 'id' => (int) $e['id'], 'votes' => (int) ( $e['votes'] ?? 0 ), 'pct' => (int) ( $e['pct'] ?? 0 ), 'credit' => trim( (string) ( $e['credit'] ?? '' ) ), 'deal' => (string) ( $e['deal'] ?? '' ) );
+	}
+	usort( $h, fn( $a, $b ) => $b['year'] <=> $a['year'] );
+	return $h;
+}
+
+/** The revealed winner of one year, or null. */
+function hhv_trending_year_winner( $year ) {
+	foreach ( hhv_trending_year_winners() as $w ) {
+		if ( (int) $year === $w['year'] ) {
+			return $w;
+		}
+	}
+	return null;
+}
+
+/** Year of the "Best of YEAR" badge a listing carries today (revealed to until), else 0. */
+function hhv_trending_best_of_year( $id ) {
+	$today = wp_date( 'Y-m-d' );
+	foreach ( hhv_trending_year_winners() as $w ) {
+		if ( (int) $id === $w['id'] && ( 'results' === get_option( 'hhv_vote_test_state' ) || $today <= $w['until'] ) ) {
+			return $w['year'];
+		}
+	}
+	return 0;
 }
 
 /** Every revealed winner, newest first: [{list, revealed, week, id, votes, pct, credit, deal}] (the Best page). */
@@ -161,14 +236,17 @@ function hhv_trending_best_url() {
  * solid gold means paid). $winner_only: only the winner badge (cards on the Trending page, which show the rank number).
  */
 function hhv_trending_badge( $id, $tag = 'span', $winner_only = false ) {
-	$n   = hhv_trending_rank( $id );
-	$win = hhv_trending_is_winner( $id );
+	$year = hhv_trending_best_of_year( $id ); // "Best of 2026" (0.2.61) outranks the weekly badges
+	$n    = hhv_trending_rank( $id );
+	$win  = $year || hhv_trending_is_winner( $id );
 	if ( ( ! $n && ! $win ) || ( $winner_only && ! $win ) ) {
 		return '';
 	}
-	$text = $win ? 'Best Happy Hour this week' : 'Trending #' . $n . ' this week';
+	$sp   = hhv_trending_special();
+	$text = $year ? 'Best of ' . $year : ( $win ? 'Best Happy Hour this week' : ( $sp ? 'Best of ' . (int) $sp['year'] . ' finalist' : 'Trending #' . $n . ' this week' ) );
+	$href = $year ? ( hhv_trending_best_url() ?: hhv_trending_url() ) . '#best-of-' . $year : hhv_trending_url() . ( $win ? '#best' : '' );
 	return 'a' === $tag
-		? '<a class="hhv-trendtag' . ( $win ? ' hhv-trendtag--best' : '' ) . '" href="' . esc_url( hhv_trending_url() . ( $win ? '#best' : '' ) ) . '">' . esc_html( $text ) . '</a>'
+		? '<a class="hhv-trendtag' . ( $win ? ' hhv-trendtag--best' : '' ) . '" href="' . esc_url( $href ) . '">' . esc_html( $text ) . '</a>'
 		: '<span class="hhv-trendtag' . ( $win ? ' hhv-trendtag--best' : '' ) . '">' . esc_html( $text ) . '</span>';
 }
 
@@ -277,7 +355,7 @@ add_action( 'rest_api_init', function () {
 					return hhv_vote_response( array( 'code' => 'stale', 'message' => 'This list has changed. Reload the page to see the new 7-7-7.' ) + hhv_vote_state( $list ), 409 );
 				}
 				if ( ! hhv_vote_open() ) {
-					return hhv_vote_response( array( 'code' => 'closed', 'message' => 'Voting is closed. The Best Happy Hour of the week is revealed in Wednesday\'s newsletter.' ) + hhv_vote_state( $list ), 403 );
+					return hhv_vote_response( array( 'code' => 'closed', 'message' => hhv_trending_closed_msg() ) + hhv_vote_state( $list ), 403 );
 				}
 				if ( '' !== trim( (string) $req->get_param( 'website' ) ) || $is_bot( $req ) ) {
 					return hhv_vote_response( hhv_vote_state( $list ) ); // Bots: looks fine, nothing saved.
@@ -289,7 +367,7 @@ add_action( 'rest_api_init', function () {
 					return hhv_vote_response( array( 'code' => 'already' ) + hhv_vote_state( $list ) );
 				}
 				if ( (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $t WHERE list = %s AND iphash = %s", $list, $ip ) ) >= HHV_VOTE_PER_IP ) {
-					return hhv_vote_response( array( 'code' => 'limit', 'message' => 'Looks like this connection already voted this week. Thanks!' ) + hhv_vote_state( $list ), 429 );
+					return hhv_vote_response( array( 'code' => 'limit', 'message' => hhv_trending_special() ? 'Looks like this connection already voted. Thanks!' : 'Looks like this connection already voted this week. Thanks!' ) + hhv_vote_state( $list ), 429 );
 				}
 				$wpdb->insert( $t, array( 'list' => $list, 'listing_id' => $listing, 'voter' => $voter, 'iphash' => $ip, 'created' => current_time( 'mysql', true ) ) );
 				if ( $wpdb->insert_id ) {

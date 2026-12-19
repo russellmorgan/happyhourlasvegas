@@ -11,6 +11,10 @@
 	var handle = root.getAttribute( 'data-handle' );
 	var pageUrl = root.getAttribute( 'data-page' );
 	var logoUrl = root.getAttribute( 'data-logo' );
+	// Wording (0.2.61): weekly or the Best of YEAR special edition, set by blocks/trending/render.php.
+	var closedMsg = root.getAttribute( 'data-closed' ) || 'Voting is closed. The Best Happy Hour of the week is revealed in Wednesday\'s newsletter.';
+	var prize = root.getAttribute( 'data-prize' ) || 'Best Happy Hour of the week';
+	var shareLabel = root.getAttribute( 'data-label' ) || 'MY FAVE · 7-7-7 TRENDING THIS WEEK';
 	var rows = Array.prototype.slice.call( root.querySelectorAll( '[data-hhv-vote]' ) );
 	var note = root.querySelector( '[data-hhv-vote-note]' );
 	var igvote = root.querySelector( '[data-hhv-igvote]' );
@@ -50,7 +54,7 @@
 			igvote.hidden = ! state.open;
 		}
 		if ( ! state.open ) {
-			say( 'closed' === state.phase ? 'Voting is closed. The Best Happy Hour of the week is revealed in Wednesday\'s newsletter.' : '' );
+			say( 'closed' === state.phase ? closedMsg : '' );
 			rows.forEach( function ( r ) {
 				r.hidden = true;
 			} );
@@ -232,7 +236,7 @@
 			} ).then( function ( r ) {
 				return r.json();
 			} ).then( function ( s ) {
-				status( 'ok' === s.code ? 'Saved. If your favorite wins Best Happy Hour, we\'ll credit ' + credit + '.' : 'That didn\'t save. Please try again.' );
+				status( 'ok' === s.code ? 'Saved. If your favorite wins ' + ( /of the week$/.test( prize ) ? 'Best Happy Hour' : prize ) + ', we\'ll credit ' + credit + '.' : 'That didn\'t save. Please try again.' );
 			} ).catch( function () {
 				status( 'That didn\'t save. Please try again.' );
 			} );
@@ -373,7 +377,7 @@
 			ctx.letterSpacing = '4px';
 		}
 		ctx.fillStyle = GOLD;
-		ctx.fillText( 'MY FAVE · 7-7-7 TRENDING THIS WEEK', W / 2, 400 );
+		ctx.fillText( shareLabel, W / 2, 400 );
 		if ( 'letterSpacing' in ctx ) {
 			ctx.letterSpacing = '0px';
 		}
@@ -454,7 +458,7 @@
 		ctx.moveTo( 160, 1606 );
 		ctx.lineTo( W - 160, 1606 );
 		ctx.stroke();
-		var foot = [ 'Help it win Best Happy Hour of the week.', 'Vote at happyhourvegas.com · @' + handle ];
+		var foot = [ 'Help it win ' + prize + '.', 'Vote at happyhourvegas.com · @' + handle ];
 		var f0 = fit( ctx, foot[ 0 ], '600 %spx "Barlow Condensed"', 50, 30, W - 180, 1 );
 		var f = fit( ctx, foot[ 1 ], '600 %spx "Barlow Condensed"', 50, 30, W - 180, 1 );
 		f.size = f0.size = Math.min( f.size, f0.size ); // same size on both lines
