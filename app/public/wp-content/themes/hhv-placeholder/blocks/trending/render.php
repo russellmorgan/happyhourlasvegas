@@ -125,7 +125,7 @@ $card = function ( $i, $n, $size ) {
 		<div class="hhv-wrap">
 			<h2 class="hhv-display hhv-h2">How it works</h2>
 			<?php if ( $sp ) : ?>
-			<p>We chose our 10 favorite Las Vegas happy hours of <?php echo (int) $yr; ?>, then narrowed them to 7 by what you viewed, searched and clicked on Happy Hour Vegas. Tap "My Fave" to vote for your favorite. Votes on our site and comments on our Instagram post both count. Voting closes <?php echo esc_html( wp_date( 'l, F j', strtotime( $data['closes'] . ' 12:00' ) ) ); ?> at 11:59 pm, and the happy hour with the most votes is crowned <?php echo $best ? '<a href="' . esc_url( $best ) . '">Best Las Vegas Happy Hour</a>' : 'Best Las Vegas Happy Hour'; // phpcs:ignore WordPress.Security.EscapeOutput ?> of <?php echo (int) $yr; ?> on New Year's Eve.</p>
+			<p>These are our top 7 Las Vegas happy hours of <?php echo (int) $yr; ?>. Tap "My Fave" to vote for your favorite. Votes on our site and comments on our Instagram post both count. Voting closes <?php echo esc_html( wp_date( 'l, F j', strtotime( $data['closes'] . ' 12:00' ) ) ); ?> at 11:59 pm, and the happy hour with the most votes is crowned <?php echo $best ? '<a href="' . esc_url( $best ) . '">Best Las Vegas Happy Hour</a>' : 'Best Las Vegas Happy Hour'; // phpcs:ignore WordPress.Security.EscapeOutput ?> of <?php echo (int) $yr; ?> on New Year's Eve.</p>
 			<?php if ( $paid ) : ?><p class="hhv-trend__disclose"><?php echo esc_html( (string) $sp['disclosure'] ); ?></p><?php endif; ?>
 			<p><strong>The weekly 7-7-7 is back Tuesday, January 5:</strong> <a href="<?php echo esc_url( $ig ); ?>" target="_blank" rel="noopener" data-hhv-follow>follow @<?php echo esc_html( $handle ); ?></a> or <a href="#newsletter">join the newsletter</a>.</p>
 			<?php else : ?>

@@ -20,7 +20,7 @@ $ywin = $sp ? hhv_trending_year_winner( (int) $sp['year'] ) : null;
 			<div>
 				<?php if ( $sp ) : ?>
 				<h2 class="hhv-display hhv-h2"><?php echo esc_html( (string) $sp['title'] ); ?></h2>
-				<p class="hhv-trend-strip__sub">Our 10 favorites, narrowed to 7 by you. Your vote crowns the best.</p>
+				<p class="hhv-trend-strip__sub">Our top 7 happy hours of <?php echo (int) $sp['year']; ?>. Your vote crowns the best.</p>
 				<?php else : ?>
 				<h2 class="hhv-display hhv-h2">Trending this week</h2>
 				<p class="hhv-trend-strip__sub">Trending happy hours this week. Your vote crowns the best.</p>
