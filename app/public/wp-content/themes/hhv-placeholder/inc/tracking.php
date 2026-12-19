@@ -17,6 +17,7 @@
  *   share_tap     "Share to your Story" tapped on the Top 7 page (share = the share sheet completed) (0.2.58)
  * Page visits (0.2.58, table {prefix}hhv_page_stats: day, page, source, metric, n) for the weekly 7-7-7 scorecard:
  *   page   trending | best | post (a weekly post tagged top-7-trending) | home (homepage strip clicks only)
+ *          | l<ID> = a category (landing) page, e.g. l1234 (0.2.60, for Sponsored Listings ad space numbers)
  *   source google | instagram | newsletter | strip (came from the homepage strip) | other  (utm_source first, then the
  *          referrer; no cookies: the strip flag lives in sessionStorage for one hop)
  *   metric view | strip_click
@@ -247,10 +248,19 @@ add_action( 'admin_init', 'hhv_page_stats_install' );
 
 function hhv_page_stats_add( $page, $source, $metric ) {
 	global $wpdb;
-	if ( ! in_array( $page, HHV_PAGE_STATS_PAGES, true ) || ! in_array( $source, HHV_PAGE_STATS_SOURCES, true ) || ! in_array( $metric, array( 'view', 'strip_click' ), true ) || HHV_PAGE_STATS_DB !== get_option( 'hhv_page_stats_db' ) ) {
+	if ( ! ( in_array( $page, HHV_PAGE_STATS_PAGES, true ) || hhv_page_stats_is_landing_key( $page ) ) || ! in_array( $source, HHV_PAGE_STATS_SOURCES, true ) || ! in_array( $metric, array( 'view', 'strip_click' ), true ) || HHV_PAGE_STATS_DB !== get_option( 'hhv_page_stats_db' ) ) {
 		return;
 	}
 	$wpdb->query( $wpdb->prepare( 'INSERT INTO ' . hhv_page_stats_table() . ' (day,page,source,metric,n) VALUES (%s,%s,%s,%s,1) ON DUPLICATE KEY UPDATE n = n + 1', wp_date( 'Y-m-d' ), $page, $source, $metric ) );
+}
+
+/** True for "l<ID>" when ID is a published category (landing) page. */
+function hhv_page_stats_is_landing_key( $page ) {
+	if ( ! preg_match( '/^l([0-9]{1,10})$/', (string) $page, $m ) ) {
+		return false;
+	}
+	$p = get_post( (int) $m[1] );
+	return $p && 'page' === $p->post_type && 'publish' === $p->post_status && 'page-landing' === get_page_template_slug( $p );
 }
 
 /** Which scorecard page this is (printed into the cached page for track.js), or ''. */
@@ -263,6 +273,9 @@ function hhv_page_stats_key() {
 	}
 	if ( is_singular( 'post' ) && has_tag( 'top-7-trending', get_queried_object_id() ) ) {
 		return 'post';
+	}
+	if ( hhv_is_landing_page() ) {
+		return 'l' . get_queried_object_id(); // category page views per page (0.2.60)
 	}
 	return '';
 }
