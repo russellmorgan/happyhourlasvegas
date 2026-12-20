@@ -31,7 +31,8 @@ month = argv[1] if len(argv) > 1 else (datetime.date.today().replace(day=1) - da
 
 # Website numbers (read only, one ssh login).
 site = '~/public_html/staging' if staging else '~/public_html'
-cmd = f'cd {site} && wp eval-file - month={month}' + (f' sponsor={who}' if who.isdigit() else '')
+WPFIX = 'command -v wp >/dev/null || wp() { php /opt/clwpos/wp-cli "$@"; }; '  # plain wp if it exists, else the long path (2026-12-20)
+cmd = WPFIX + f'cd {site} && wp eval-file - month={month}' + (f' sponsor={who}' if who.isdigit() else '')
 with open(os.path.join(HERE, 'sponsor-report-data.php'), 'rb') as f:
     run = subprocess.run(['ssh', 'greengeeks', cmd], stdin=f, capture_output=True, text=True)
 line = next((l for l in run.stdout.splitlines() if l.startswith('SPONSORREPORT ')), None)

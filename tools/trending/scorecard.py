@@ -20,7 +20,8 @@ ids = [i for _, i in sorted(weeks[LIST])]
 pids = [i for _, i in sorted(weeks.get(PREV, []))]
 
 # Live numbers (read only).
-cmd = f"cd ~/public_html && wp eval-file - list={LIST} ids={','.join(map(str, ids))}" + (f" prev={PREV} previds={','.join(map(str, pids))}" if PREV else '')
+WPFIX = 'command -v wp >/dev/null || wp() { php /opt/clwpos/wp-cli "$@"; }; '  # plain wp if it exists, else the long path (2026-12-20)
+cmd = WPFIX + f"cd ~/public_html && wp eval-file - list={LIST} ids={','.join(map(str, ids))}" + (f" prev={PREV} previds={','.join(map(str, pids))}" if PREV else '')
 out = subprocess.run(['ssh', 'greengeeks', cmd + ' < ~/hhv-trending/scorecard-data.php'], capture_output=True, text=True).stdout
 data = json.loads(next(l for l in out.splitlines() if l.startswith('SCORECARD '))[10:])
 T, L = data['this'], data['last']
