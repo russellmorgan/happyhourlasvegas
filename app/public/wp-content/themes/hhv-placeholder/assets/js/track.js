@@ -6,8 +6,47 @@
 	if ( ! cfg || ! cfg.url || ! navigator.sendBeacon ) {
 		return;
 	}
-	var batch = { p: 0, c: [], k: [], o: [], e: [], v: null, s: 0 };
+	var fresh = function () {
+		return { p: 0, c: [], k: [], o: [], e: [], v: null, s: 0, a: { v: [], c: [], p: 0, b: [], l: [] } };
+	};
+	var batch = fresh();
 	var seen = {};
+
+	// Sponsored Listings (0.2.62, inc/ads.php): each spot carries up to 3 sponsor cards (+ maybe a fallback venue card).
+	// Show one per visit, taking turns (a counter in localStorage), and only cards inside their dates (Las Vegas day).
+	var today = '';
+	try {
+		today = new Intl.DateTimeFormat( 'en-CA', { timeZone: 'America/Los_Angeles' } ).format( new Date() );
+	} catch ( err ) {}
+	var turn = 0;
+	try {
+		turn = ( parseInt( window.localStorage.getItem( 'hhv_ad_turn' ), 10 ) || 0 ) + 1;
+		window.localStorage.setItem( 'hhv_ad_turn', String( turn % 1000 ) );
+	} catch ( err ) {}
+	document.querySelectorAll( '[data-hhv-adslot]' ).forEach( function ( slot, i ) {
+		var ads = Array.prototype.slice.call( slot.querySelectorAll( '[data-hhv-ad]' ) );
+		var ok = ads.filter( function ( el ) {
+			return ! today || ( el.getAttribute( 'data-start' ) <= today && today <= el.getAttribute( 'data-end' ) );
+		} );
+		var best = Math.min.apply( null, ok.map( function ( el ) {
+			return parseInt( el.getAttribute( 'data-tier' ), 10 ) || 2;
+		} ).concat( [ 9 ] ) );
+		ok = ok.filter( function ( el ) { // targeted sponsors (tier 1) win; Run of Network fills in
+			return ( parseInt( el.getAttribute( 'data-tier' ), 10 ) || 2 ) === best;
+		} );
+		var pick = ok.length ? ok[ ( turn + i ) % ok.length ] : null;
+		ads.forEach( function ( el ) {
+			el.hidden = el !== pick;
+		} );
+		var fb = slot.querySelector( '[data-hhv-fallback]' );
+		if ( fb ) {
+			fb.hidden = !! pick;
+		}
+	} );
+	var adPage = document.querySelector( '[data-hhv-ad-page]' );
+	if ( adPage ) {
+		batch.a.p = parseInt( adPage.getAttribute( 'data-hhv-ad-page' ), 10 ) || 0;
+	}
 	var ga = function ( name, params ) {
 		if ( typeof window.gtag === 'function' ) {
 			window.gtag( 'event', name, params );
@@ -53,11 +92,19 @@
 		}
 	}, true );
 
-	// Card views: at least half of the card on screen.
+	// Card views: at least half of the card on screen (sponsored cards: only the one shown).
 	if ( 'IntersectionObserver' in window ) {
 		var io = new IntersectionObserver( function ( entries ) {
 			entries.forEach( function ( e ) {
-				if ( e.isIntersecting ) {
+				if ( e.isIntersecting && e.target.hasAttribute( 'data-hhv-ad' ) ) {
+					var ad = parseInt( e.target.getAttribute( 'data-hhv-ad' ), 10 );
+					var where = e.target.getAttribute( 'data-hhv-slot' );
+					if ( ad && ! seen[ 'ad' + ad + where ] ) {
+						seen[ 'ad' + ad + where ] = true;
+						batch.a.v.push( [ ad, where ] );
+					}
+					io.unobserve( e.target );
+				} else if ( e.isIntersecting ) {
 					var id = parseInt( e.target.getAttribute( 'data-hhv-card' ), 10 );
 					if ( id && ! seen[ id ] ) {
 						seen[ id ] = true;
@@ -67,7 +114,7 @@
 				}
 			} );
 		}, { threshold: 0.5 } );
-		document.querySelectorAll( '[data-hhv-card]' ).forEach( function ( el ) {
+		document.querySelectorAll( '[data-hhv-card]:not([hidden]), [data-hhv-ad]:not([hidden])' ).forEach( function ( el ) {
 			io.observe( el );
 		} );
 	}
@@ -105,6 +152,17 @@
 		if ( ! a ) {
 			return;
 		}
+		var adCard = a.closest( '[data-hhv-ad]' );
+		if ( adCard ) { // sponsored card -> the sponsor page
+			batch.a.c.push( [ parseInt( adCard.getAttribute( 'data-hhv-ad' ), 10 ) || 0, adCard.getAttribute( 'data-hhv-slot' ) ] );
+			send();
+			return;
+		}
+		if ( a.hasAttribute( 'data-hhv-ad-button' ) || a.hasAttribute( 'data-hhv-ad-link' ) ) { // sponsor page outside links
+			batch.a[ a.hasAttribute( 'data-hhv-ad-button' ) ? 'b' : 'l' ].push( parseInt( a.getAttribute( 'data-hhv-ad-button' ) || a.getAttribute( 'data-hhv-ad-link' ), 10 ) || 0 );
+			send();
+			return;
+		}
 		var card = a.closest( '[data-hhv-card]' ) || ( a.hasAttribute( 'data-hhv-card' ) ? a : null );
 		if ( card ) {
 			batch.k.push( parseInt( card.getAttribute( 'data-hhv-card' ), 10 ) || 0 );
@@ -136,14 +194,15 @@
 	};
 
 	function send() {
-		if ( ! batch.p && ! batch.c.length && ! batch.k.length && ! batch.o.length && ! batch.e.length && ! batch.v && ! batch.s ) {
+		var ad = batch.a;
+		if ( ! batch.p && ! batch.c.length && ! batch.k.length && ! batch.o.length && ! batch.e.length && ! batch.v && ! batch.s && ! ad.p && ! ad.v.length && ! ad.c.length && ! ad.b.length && ! ad.l.length ) {
 			return;
 		}
 		var body = JSON.stringify( batch );
 		var blob = new Blob( [ body ], { type: 'application/json' } );
 		if ( navigator.sendBeacon( cfg.url, blob ) ) {
 			// Each view / click is sent once: what's left in the queue goes next time.
-			batch = { p: 0, c: [], k: [], o: [], e: [], v: null, s: 0 };
+			batch = fresh();
 		}
 	}
 

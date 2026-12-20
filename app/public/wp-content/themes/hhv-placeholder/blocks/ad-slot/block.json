@@ -1,0 +1,12 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "hhv/ad-slot",
+	"title": "Sponsored: card spot",
+	"description": "One sponsored card spot (homepage: Bundle sponsors; Top Shelf posts: Run of Network). Empty when no sponsor runs.",
+	"category": "hhv",
+	"icon": "megaphone",
+	"attributes": { "slot": { "type": "string", "default": "post" } },
+	"supports": { "html": false },
+	"render": "file:./render.php"
+}

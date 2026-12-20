@@ -15,6 +15,7 @@
  *                 "Follow @happyhourvegas" clicked (listing = the visitor's pick)
  *   share_listing the Share button on the listing page was used (shared, not just tapped)
  *   share_tap     "Share to your Story" tapped on the Top 7 page (share = the share sheet completed) (0.2.58)
+ *   ad_*          Sponsored Listings (0.2.62): listing_id = the sponsor's post ID (type hhv_ad), see inc/ads.php
  * Page visits (0.2.58, table {prefix}hhv_page_stats: day, page, source, metric, n) for the weekly 7-7-7 scorecard:
  *   page   trending | best | post (a weekly post tagged top-7-trending) | home (homepage strip clicks only)
  *          | l<ID> = a category (landing) page, e.g. l1234 (0.2.60, for Sponsored Listings ad space numbers)
@@ -135,6 +136,9 @@ add_action( 'rest_api_init', function () {
 			hhv_stats_add( $counts );
 			if ( isset( $b['v'] ) && is_array( $b['v'] ) ) { // page visit + where it came from
 				hhv_page_stats_add( (string) ( $b['v'][0] ?? '' ), (string) ( $b['v'][1] ?? '' ), 'view' );
+			}
+			if ( function_exists( 'hhv_ad_stats_from_batch' ) ) { // Sponsored Listings (0.2.62, inc/ads.php)
+				hhv_ad_stats_from_batch( $b['a'] ?? null );
 			}
 			for ( $i = 0; $i < min( 5, absint( $b['s'] ?? 0 ) ); $i++ ) { // homepage strip clicks
 				hhv_page_stats_add( 'home', 'strip', 'strip_click' );

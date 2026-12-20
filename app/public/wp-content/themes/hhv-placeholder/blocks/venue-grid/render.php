@@ -113,10 +113,19 @@ $count = $total ? sprintf( 'Showing listings %s–%s of %s', number_format_i18n(
 		<?php if ( $q->have_posts() ) : ?>
 			<div class="hhv-cards hhv-vgrid__cards">
 				<?php
+				// Sponsored Listings (0.2.62, inc/ads.php): one sponsored card per grid, after the 3rd venue card (never first).
+				$ad   = 'search' !== $l['mode'] && ! empty( $l['id'] ) && hhv_is_landing_page() ? hhv_ad_slot( 'grid', array( (int) $l['id'] ) ) : '';
+				$n    = 0;
+				$cnt  = count( $q->posts );
 				foreach ( $q->posts as $p ) {
 					$v = hhv_venue( $p );
 					if ( $v ) {
 						echo hhv_venue_card( $p, array( 'place' => $v['hood']->name ?? $v['area']->name ?? '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput
+						++$n;
+					}
+					if ( $ad && ( 3 === $n || ( $n === $cnt && $n < 3 ) ) ) {
+						echo $ad; // phpcs:ignore WordPress.Security.EscapeOutput
+						$ad = '';
 					}
 				}
 				?>

@@ -1,0 +1,12 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "hhv/ad-page",
+	"title": "Sponsored: sponsor page",
+	"description": "The sponsor page (Sponsored Listings, inc/ads.php).",
+	"category": "hhv",
+	"icon": "megaphone",
+	"usesContext": [ "postId" ],
+	"supports": { "html": false, "multiple": false },
+	"render": "file:./render.php"
+}
