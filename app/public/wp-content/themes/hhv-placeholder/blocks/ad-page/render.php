@@ -9,7 +9,9 @@ $a = hhv_ad( $block->context['postId'] ?? get_the_ID() );
 if ( ! $a ) {
 	return;
 }
-$on     = hhv_ad_running( $a );
+// Full page unless the campaign ended or is paused: a campaign starting soon is already in cached pages and its card
+// switches on by itself, so its page must not be cached as "ended" before the start day.
+$on     = 'publish' === $a['status'] && ! $a['paused'] && $a['start'] && $a['end'] && hhv_ad_day() <= $a['end'];
 $editor = current_user_can( 'edit_post', $a['id'] );
 $out    = fn( $url, $text, $class, $data ) => sprintf( '<a class="%s" href="%s" target="_blank" rel="sponsored noopener" %s>%s</a>', esc_attr( $class ), esc_url( $url ), $data, $text );
 $video  = $a['video'] ? hhv_ad_video_embed( $a['video'] ) : '';
