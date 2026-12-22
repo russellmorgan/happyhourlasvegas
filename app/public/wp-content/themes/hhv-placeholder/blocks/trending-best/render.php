@@ -13,7 +13,6 @@ $sp    = hhv_trending_special();
 $cta   = $sp ? ( hhv_vote_open() ? 'Vote for the Best of ' . (int) $sp['year'] : 'See the ' . (int) $sp['year'] . ' finalists' ) : 'Vote for this week\'s 7-7-7';
 $data = hhv_trending_data();
 $vote = hhv_trending_url();
-$next = $data['closes'] ? wp_date( 'l, F j', strtotime( $data['closes'] . ' 12:00 +2 days' ) ) : '';
 $week = fn( $w ) => $w['list'] ? wp_date( 'F j, Y', strtotime( $w['list'] . ' 12:00' ) ) : '';
 ?>
 <div <?php echo get_block_wrapper_attributes( array( 'class' => 'hhv-best' ) ); ?>>
@@ -51,7 +50,7 @@ $week = fn( $w ) => $w['list'] ? wp_date( 'F j, Y', strtotime( $w['list'] . ' 12
 			<?php if ( $years && $hist ) : ?><h2 class="hhv-display hhv-h2 hhv-best__weekly">Weekly winners</h2><?php endif; ?>
 			<?php if ( ! $hist ) : ?>
 				<h2 class="hhv-display hhv-h2">This week's contenders</h2>
-				<p class="hhv-best__empty">The first Best Las Vegas Happy Hour is crowned <?php echo esc_html( $next ?: 'soon' ); ?>. Tap "My Fave" on your favorite to vote.</p>
+				<p class="hhv-best__empty">The first Best Las Vegas Happy Hour is crowned once voting closes. Tap "My Fave" on your favorite to vote.</p>
 				<?php if ( $data['items'] ) : ?>
 					<div class="hhv-cards hhv-best__contenders">
 						<?php
